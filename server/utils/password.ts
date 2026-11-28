@@ -1,27 +1,19 @@
 
-const PASSWORD_ITERATIONS = 310_000
+const PASSWORD_ITERATIONS = 100_000
+
 const SALT_LENGTH = 16
 const HASH_LENGTH = 256
 
-/**
- * Mengubah Uint8Array menjadi Base64.
- */
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = ''
-
   for (const byte of bytes) {
     binary += String.fromCharCode(byte)
   }
-
   return btoa(binary)
 }
 
-/**
- * Mengubah Base64 menjadi Uint8Array.
- */
 function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64)
-
   const bytes = new Uint8Array(binary.length)
 
   for (let i = 0; i < binary.length; i++) {
@@ -31,9 +23,6 @@ function base64ToBytes(base64: string): Uint8Array {
   return bytes
 }
 
-/**
- * Menghasilkan password hash menggunakan PBKDF2.
- */
 async function derivePasswordHash(
   password: string,
   salt: Uint8Array,
@@ -52,7 +41,7 @@ async function derivePasswordHash(
   const derivedBits = await crypto.subtle.deriveBits(
     {
       name: 'PBKDF2',
-      salt: salt.buffer as ArrayBuffer,
+      salt: new Uint8Array(salt).buffer,
       iterations,
       hash: 'SHA-256',
     },
@@ -63,18 +52,12 @@ async function derivePasswordHash(
   return new Uint8Array(derivedBits)
 }
 
-/**
- * Membuat hash dari password baru.
- */
-
 export async function createPasswordHash(password: string) {
   if (!password || password.trim().length === 0) {
     throw new Error('Password tidak boleh kosong.')
   }
 
-  const salt = crypto.getRandomValues(
-    new Uint8Array(SALT_LENGTH),
-  )
+  const salt = crypto.getRandomValues(new Uint8Array(SALT_LENGTH))
 
   const hash = await derivePasswordHash(
     password,
@@ -89,10 +72,6 @@ export async function createPasswordHash(password: string) {
   }
 }
 
-
-/**
- * Memeriksa apakah password yang dimasukkan benar.
- */
 export async function verifyPassword(
   password: string,
   storedHash: string,
@@ -113,7 +92,6 @@ export async function verifyPassword(
       return false
     }
 
-    // Membandingkan seluruh byte tanpa berhenti pada perbedaan pertama.
     let difference = 0
 
     for (let i = 0; i < actualHash.length; i++) {
