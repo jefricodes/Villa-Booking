@@ -1,125 +1,29 @@
-
-import { getDatabase } from '../utils/database'
-
+import { getD1 } from '../utils/d1'
 import type { Villa } from '#shared/types/villa'
+import {
+  mapVillaRow,
+  VILLA_SELECT_COLUMNS,
+  type VillaRow
+} from '../utils/villa-mapper'
 
+export default defineEventHandler(async (event) => {
+  const db = getD1(event)
 
-// Bentuk data hasil query SQLite
-interface VillaRow {
-
-  id: number
-
-  slug: string
-
-  name: string
-
-  pricePerNight: number
-
-  capacity: number
-
-  bedrooms: number
-
-  bathrooms: number
-
-  location: string
-
-  description: string
-
-  imageUrl: string
-
-  galleryJson: string
-
-  amenitiesJson: string
-
-}
-
-
-export default defineEventHandler(() => {
-
-  // Membuka koneksi database
-  const db = getDatabase()
-
-
-  // Membuat SQL query
-  const rows = db.prepare(`
-
-    SELECT
-
-      id,
-
-      slug,
-
-      name,
-
-      price_per_night AS pricePerNight,
-
-      capacity,
-
-      bedrooms,
-
-      bathrooms,
-
-      location,
-
-      description,
-
-      image_url AS imageUrl,
-
-      gallery_json AS galleryJson,
-
-      amenities_json AS amenitiesJson
-
+  const result = await db.prepare(`
+    SELECT ${VILLA_SELECT_COLUMNS}
     FROM villas
-
     WHERE is_active = 1
-
     ORDER BY id ASC
+  `).all<VillaRow>()
 
-  `).all() as VillaRow[]
-
-
-  // Mengubah row database menjadi object Villa
-  const data: Villa[] = rows.map((row) => {
-
-    return {
-
-      id: row.id,
-
-      slug: row.slug,
-
-      name: row.name,
-
-      pricePerNight: row.pricePerNight,
-
-      capacity: row.capacity,
-
-      bedrooms: row.bedrooms,
-
-      bathrooms: row.bathrooms,
-
-      location: row.location,
-
-      description: row.description,
-
-      imageUrl: row.imageUrl,
-
-      gallery: JSON.parse(row.galleryJson) as string[],
-
-      amenities: JSON.parse(row.amenitiesJson) as string[]
-
-    }
-
-  })
-
+  // Mapping aman via mapper (tidak ada JSON.parse mentah yang bisa crash)
+  const data: Villa[] = result.results
+    .map(mapVillaRow)
+    .map(({ isActive, ...publicVilla }) => publicVilla)
 
   return {
-
     success: true,
-
     count: data.length,
-
     data
-
   }
-
 })

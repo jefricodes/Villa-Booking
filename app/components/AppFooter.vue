@@ -12,12 +12,35 @@
         </p>
       </div>
 
+
       <div class="footer-links">
-        <a href="#home">Home</a>
-        <a href="#villas">Our Villas</a>
-        <a href="#facilities">Facilities</a>
-        <a href="#booking">Contact</a>
+
+        <NuxtLink
+          :to="{ path: '/', hash: '#home' }"
+        >
+          Home
+        </NuxtLink>
+
+        <NuxtLink
+          :to="{ path: '/', hash: '#villas' }"
+        >
+          Our Villas
+        </NuxtLink>
+
+        <NuxtLink
+          :to="{ path: '/', hash: '#facilities' }"
+        >
+          Facilities
+        </NuxtLink>
+
+        <NuxtLink
+          :to="{ path: '/', hash: '#booking' }"
+        >
+          Contact
+        </NuxtLink>
+
       </div>
+
 
     </div>
 

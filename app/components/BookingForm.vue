@@ -1,1095 +1,773 @@
 
-
 <script setup lang="ts">
-import {
-  ref,
-  computed,
-  watch,
-  onMounted
-} from 'vue'
-
-import { villas } from '~/data/villas'
-import { demoBookings } from '~/data/demo-bookings'
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute } from '#app'
 
 import type { Villa } from '~/types/villa'
+import type { AvailabilityCheckResponse } from '#shared/types/availability'
+import type {
+  BookingCreateRequest,
+  BookingCreateResponse
+} from '#shared/types/booking'
 
 import { formatRupiah } from '~/utils/formatRupiah'
 
-
-// ======================================
-// 1. MEMBACA QUERY PARAMETER
-// ======================================
+const props = defineProps<{
+  villas: Villa[]
+}>()
 
 const route = useRoute()
 
-function getVillaIdFromQuery(
-  queryValue: unknown
-): number | undefined {
+// ======================================
+// 1. STATE & INITIALIZATION
+// ======================================
 
-  const value = Array.isArray(queryValue)
-    ? queryValue[0]
-    : queryValue
-
-  if (typeof value !== 'string' || value.trim() === '') {
-    return undefined
-  }
-
-  const villaId = Number(value)
-
-  if (!Number.isSafeInteger(villaId)) {
-    return undefined
-  }
-
-  const exists = villas.some(
-    (villa) => villa.id === villaId
+const getTodayString = () => {
+  const now = new Date()
+  const localDate = new Date(
+    now.getTime() - now.getTimezoneOffset() * 60_000
   )
 
-  return exists ? villaId : undefined
+  return localDate.toISOString().split('T')[0]!
 }
 
+const today = ref(getTodayString())
 
-// ======================================
-// 2. DATA FORM
-// ======================================
+const form = ref({
+  villaId: Number(route.query.villa) || props.villas[0]?.id || 0,
+  checkIn: '',
+  checkOut: '',
+  guestCount: 1,
+  guestName: '',
+  guestPhone: '',
+  guestEmail: '',
+  specialRequest: ''
+})
 
-const today = ref('')
+const errors = ref<Record<string, string>>({})
 
-const selectedVillaId = ref<number>(
-  getVillaIdFromQuery(route.query.villa)
-  ?? villas[0]?.id
-  ?? 0
-)
-
-const checkIn = ref('')
-const checkOut = ref('')
-
-const guestCount = ref(1)
-
-const guestName = ref('')
-const guestPhone = ref('')
-const guestEmail = ref('')
-
-const specialRequest = ref('')
-
-// Status tampilan
 const isSubmitting = ref(false)
+const isCreatingBooking = ref(false)
+
 const isPreviewVisible = ref(false)
 
-// Menyimpan pesan error setiap input
-const fieldErrors = ref<Record<string, string>>({})
+const availabilityStatus = ref<
+  'idle' | 'available' | 'unavailable' | 'error'
+>('idle')
 
+const availabilityMessage = ref('')
+
+const serverQuote = ref<AvailabilityCheckResponse | null>(null)
+
+const bookingResult = ref<BookingCreateResponse['data'] | null>(null)
+const bookingError = ref('')
 
 // ======================================
-// 3. MENGIKUTI PILIHAN VILLA DARI URL
+// 2. API COMPOSABLE
 // ======================================
 
+const { createBooking } = useBookingApi()
+
+// ======================================
+// 3. COMPUTED PROPERTIES
+// ======================================
+
+const selectedVilla = computed(() =>
+  props.villas.find(v => v.id === form.value.villaId)
+)
+
+const maxGuests = computed(() => selectedVilla.value?.capacity ?? 1)
+
+const numberOfNights = computed(() => {
+  if (!form.value.checkIn || !form.value.checkOut) return 0
+
+  const start = Date.parse(`${form.value.checkIn}T00:00:00Z`)
+  const end = Date.parse(`${form.value.checkOut}T00:00:00Z`)
+
+  const diff = end - start
+
+  return diff > 0 ? diff / (1000 * 60 * 60 * 24) : 0
+})
+
+const minCheckOut = computed(() => {
+  if (!form.value.checkIn) return today.value
+
+  const nextDay = new Date(`${form.value.checkIn}T00:00:00`)
+  nextDay.setDate(nextDay.getDate() + 1)
+
+  const year = nextDay.getFullYear()
+  const month = String(nextDay.getMonth() + 1).padStart(2, '0')
+  const day = String(nextDay.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+})
+
+const displayedPricePerNight = computed(() =>
+  serverQuote.value?.price.perNight ??
+  selectedVilla.value?.pricePerNight ??
+  0
+)
+
+const displayedNights = computed(() =>
+  serverQuote.value?.stay.nights ?? numberOfNights.value
+)
+
+const displayedTotalPrice = computed(() =>
+  serverQuote.value?.price.totalPrice ??
+  displayedPricePerNight.value * displayedNights.value
+)
+
+// ======================================
+// 4. WATCHERS
+// ======================================
+
+// Reset hasil pemeriksaan dan preview jika pilihan utama berubah.
 watch(
-  () => route.query.villa,
-  (newValue) => {
+  () => [
+    form.value.villaId,
+    form.value.checkIn,
+    form.value.checkOut,
+    form.value.guestCount
+  ],
+  () => {
+    isPreviewVisible.value = false
+    serverQuote.value = null
+    availabilityStatus.value = 'idle'
+    availabilityMessage.value = ''
 
-    const villaId = getVillaIdFromQuery(newValue)
-
-    if (villaId !== undefined) {
-      selectedVillaId.value = villaId
-    }
-
+    // Hapus pesan error booking lama ketika data berubah.
+    bookingError.value = ''
+    bookingResult.value = null
   }
 )
 
+// Sesuaikan jumlah tamu dengan kapasitas villa.
+watch(
+  () => form.value.villaId,
+  () => {
+    if (form.value.guestCount > maxGuests.value) {
+      form.value.guestCount = maxGuests.value
+    }
 
-// ======================================
-// 4. MENGAMBIL DATA VILLA
-// ======================================
-
-const selectedVilla = computed((): Villa | undefined => {
-
-  return villas.find(
-    (villa) => villa.id === selectedVillaId.value
-  )
-
-})
-
-
-const maxGuests = computed(() => {
-  return selectedVilla.value?.capacity ?? 1
-})
-
-
-// ======================================
-// 5. FUNGSI PENGOLAHAN TANGGAL
-// ======================================
-
-function getLocalDateValue(date: Date): string {
-
-  const year = date.getFullYear()
-
-  const month = String(
-    date.getMonth() + 1
-  ).padStart(2, '0')
-
-  const day = String(
-    date.getDate()
-  ).padStart(2, '0')
-
-  return `${year}-${month}-${day}`
-
-}
-
-
-function addOneDay(dateValue: string): string {
-
-  const [year=0, month=1, day=1] = dateValue
-    .split('-')
-    .map(Number)
-
-  const date = new Date(
-    Date.UTC(year, month - 1, day)
-  )
-
-  date.setUTCDate(date.getUTCDate() + 1)
-
-  const newYear = date.getUTCFullYear()
-
-  const newMonth = String(
-    date.getUTCMonth() + 1
-  ).padStart(2, '0')
-
-  const newDay = String(
-    date.getUTCDate()
-  ).padStart(2, '0')
-
-  return `${newYear}-${newMonth}-${newDay}`
-
-}
-
-
-function getDateTimestamp(dateValue: string): number {
-
-  const [year=0, month=1, day=1] = dateValue
-    .split('-')
-    .map(Number)
-
-  return Date.UTC(year, month - 1, day)
-
-}
-
-
-function formatBookingDate(dateValue: string): string {
-
-  if (!dateValue) {
-    return '-'
+    clearError('villaId')
+    clearError('guestCount')
   }
+)
 
-  const [year=0, month=1, day=1] = dateValue
-    .split('-')
-    .map(Number)
+// Reset check-out jika check-in baru membuatnya tidak valid.
+watch(
+  () => form.value.checkIn,
+  (newCheckIn) => {
+    if (form.value.checkOut && form.value.checkOut <= newCheckIn) {
+      form.value.checkOut = ''
+    }
 
-  const date = new Date(
-    Date.UTC(year, month - 1, day)
-  )
+    clearError('checkIn')
+    clearError('checkOut')
+  }
+)
 
-  return new Intl.DateTimeFormat('id-ID', {
+// ======================================
+// 5. METHODS & VALIDATION
+// ======================================
+
+const clearError = (field: string) => {
+  delete errors.value[field]
+}
+
+const formatBookingDate = (dateStr: string) => {
+  if (!dateStr) return '-'
+
+  return new Date(`${dateStr}T00:00:00Z`).toLocaleDateString('id-ID', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC'
-  }).format(date)
-
+  })
 }
 
-
-// ======================================
-// 6. MENGHITUNG JUMLAH MALAM
-// ======================================
-
-const numberOfNights = computed(() => {
-
-  if (!checkIn.value || !checkOut.value) {
-    return 0
-  }
-
-  const start = getDateTimestamp(checkIn.value)
-
-  const end = getDateTimestamp(checkOut.value)
-
-  const difference = end - start
-
-  if (difference <= 0) {
-    return 0
-  }
-
-  return difference / 86400000
-
-})
-
-
-// ======================================
-// 7. MENGATUR MINIMUM CHECK-OUT
-// ======================================
-
-const minCheckOut = computed(() => {
-
-  if (!checkIn.value) {
-    return today.value
-  }
-
-  return addOneDay(checkIn.value)
-
-})
-
-
-// ======================================
-// 8. MENGHITUNG ESTIMASI HARGA
-// ======================================
-
-const totalPrice = computed(() => {
-
-  const price = selectedVilla.value?.pricePerNight ?? 0
-
-  return price * numberOfNights.value
-
-})
-
-
-// ======================================
-// 9. MEMERIKSA BENTROK RESERVASI
-// ======================================
-
-const conflictingBooking = computed(() => {
-
-  if (
-    !selectedVilla.value ||
-    !checkIn.value ||
-    !checkOut.value ||
-    numberOfNights.value < 1
-  ) {
-    return undefined
-  }
-
-  return demoBookings.find((booking) => {
-
-    // Harus villa yang sama
-    const sameVilla =
-      booking.villaId === selectedVillaId.value
-
-    // Pending dan confirmed memblokir jadwal
-    const blocksSchedule =
-      booking.status === 'pending' ||
-      booking.status === 'confirmed'
-
-    // Rumus overlap tanggal
-    const dateOverlaps =
-      booking.checkIn < checkOut.value &&
-      booking.checkOut > checkIn.value
-
-    return (
-      sameVilla &&
-      blocksSchedule &&
-      dateOverlaps
-    )
-
-  })
-
-})
-
-
-const hasDateConflict = computed(() => {
-  return Boolean(conflictingBooking.value)
-})
-
-
-// Pesan informasi ketersediaan
-const availabilityMessage = computed(() => {
-
-  if (!checkIn.value || !checkOut.value) {
-    return ''
-  }
-
-  if (numberOfNights.value < 1) {
-    return ''
-  }
-
-  if (hasDateConflict.value) {
-    return 'Tanggal tersebut bertabrakan dengan reservasi yang sudah tercatat.'
-  }
-
-  return 'Tidak ditemukan bentrok pada data simulasi. Ketersediaan sebenarnya belum diverifikasi server.'
-
-})
-
-
-// ======================================
-// 10. WATCH PERUBAHAN CHECK-IN
-// ======================================
-
-watch(checkIn, (newValue) => {
-
-  if (
-    newValue &&
-    checkOut.value &&
-    checkOut.value <= newValue
-  ) {
-    checkOut.value = ''
-  }
-
-})
-
-
-// ======================================
-// 11. WATCH PERUBAHAN VILLA
-// ======================================
-
-watch(selectedVillaId, () => {
-
-  if (guestCount.value > maxGuests.value) {
-    guestCount.value = maxGuests.value
-  }
-
-})
-
-
-// ======================================
-// 12. RESET PREVIEW DAN ERROR
-// ======================================
-
-// Tutup preview jika ada perubahan form
-watch(
-  [
-    selectedVillaId,
-    checkIn,
-    checkOut,
-    guestCount,
-    guestName,
-    guestPhone,
-    guestEmail,
-    specialRequest
-  ],
-  () => {
-    isPreviewVisible.value = false
-  }
-)
-
-
-// Hapus error sesuai input yang diperbaiki
-watch(guestName, () => {
-  clearFieldError('guestName')
-})
-
-watch(guestPhone, () => {
-  clearFieldError('guestPhone')
-})
-
-watch(guestEmail, () => {
-  clearFieldError('guestEmail')
-})
-
-watch(guestCount, () => {
-  clearFieldError('guestCount')
-})
-
-watch(specialRequest, () => {
-  clearFieldError('specialRequest')
-})
-
-watch (checkIn, () => {
-    clearFieldError('checkIn')
-    clearFieldError('checkOut')
-})
-
-watch (selectedVillaId, () => {
-    clearFieldError('villa')
-    clearFieldError('guestCount')
-})
-
-
-// ======================================
-// 13. SET TANGGAL HARI INI
-// ======================================
-
-onMounted(() => {
-
-  today.value = getLocalDateValue(new Date())
-
-})
-
-
-// ======================================
-// 14. VALIDASI FORM
-// ======================================
-
-function validateForm(): boolean {
-
-  const errors: Record<string, string> = {}
-
-  // Periksa villa
-  if (!selectedVilla.value) {
-    errors.villa = 'Silakan pilih villa.'
-  }
-
-
-  // Periksa check-in
-  if (!checkIn.value) {
-
-    errors.checkIn = 'Tanggal check-in wajib dipilih.'
-
-  } else if (
-    today.value &&
-    checkIn.value < today.value
-  ) {
-
-    errors.checkIn = 'Tanggal check-in tidak boleh di masa lalu.'
-
-  }
-
-
-  // Periksa check-out
-  if (!checkOut.value) {
-
-    errors.checkOut = 'Tanggal check-out wajib dipilih.'
-
-  } else if (!checkIn.value) {
-
-    errors.checkOut = 'Pilih check-in terlebih dahulu.'
-
-  } else if (numberOfNights.value < 1) {
-
-    errors.checkOut =
-      'Check-out harus minimal satu hari setelah check-in.'
-
-  } else if (hasDateConflict.value) {
-
-    errors.checkOut =
-      'Tanggal menginap bertabrakan dengan reservasi lain.'
-
-  }
-
-
-  // Periksa jumlah tamu
-  if (!Number.isInteger(guestCount.value)) {
-
-    errors.guestCount = 'Jumlah tamu harus berupa angka bulat.'
-
-  } else if (
-    guestCount.value < 1 ||
-    guestCount.value > maxGuests.value
-  ) {
-
-    errors.guestCount =
-      `Jumlah tamu harus antara 1 sampai ${maxGuests.value} orang.`
-
-  }
-
-
-  // Periksa nama pelanggan
-  const name = guestName.value.trim()
-
-  if (name.length < 3) {
-
-    errors.guestName =
-      'Nama harus memiliki minimal 3 karakter.'
-
-  }
-
-
-  // Periksa nomor telepon
-  const phone = guestPhone.value.replace(
-    /[\s()-]/g,
-    ''
+// ✅ PERBAIKAN: pesan bentrok yang menyebut tanggal check-in & check-out user
+const buildConflictMessage = (): string => {
+  const inDate = formatBookingDate(form.value.checkIn)
+  const outDate = formatBookingDate(form.value.checkOut)
+
+  return (
+    `Tanggal ${inDate} – ${outDate} sudah dipesan. ` +
+    `Silakan pilih tanggal lain.`
   )
+}
+
+const validateForm = (): boolean => {
+  const newErrors: Record<string, string> = {}
+
+  if (!form.value.villaId || !selectedVilla.value) {
+    newErrors.villaId = 'Silakan pilih villa.'
+  }
+
+  if (!form.value.checkIn) {
+    newErrors.checkIn = 'Tanggal check-in wajib dipilih.'
+  } else if (form.value.checkIn < today.value) {
+    newErrors.checkIn = 'Tanggal check-in tidak boleh di masa lalu.'
+  }
+
+  if (!form.value.checkOut) {
+    newErrors.checkOut = 'Tanggal check-out wajib dipilih.'
+  } else if (numberOfNights.value < 1) {
+    newErrors.checkOut = 'Check-out harus minimal satu hari setelah check-in.'
+  }
+
+  if (
+    form.value.guestCount < 1 ||
+    form.value.guestCount > maxGuests.value
+  ) {
+    newErrors.guestCount =
+      `Jumlah tamu harus antara 1 sampai ${maxGuests.value} orang.`
+  }
+
+  if (form.value.guestName.trim().length < 3) {
+    newErrors.guestName = 'Nama harus memiliki minimal 3 karakter.'
+  }
+
+  const phone = form.value.guestPhone.replace(/[\s()-]/g, '')
 
   if (!phone) {
-
-    errors.guestPhone =
-      'Nomor telepon wajib diisi.'
-
+    newErrors.guestPhone = 'Nomor telepon wajib diisi.'
   } else if (!/^\+?[0-9]{10,15}$/.test(phone)) {
-
-    errors.guestPhone =
-      'Masukkan nomor telepon dengan 10–15 digit.'
-
+    newErrors.guestPhone = 'Masukkan nomor telepon dengan 10–15 digit.'
   }
-
-
-  // Periksa email jika diisi
-  const email = guestEmail.value.trim()
 
   if (
-    email &&
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    form.value.guestEmail &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.value.guestEmail)
   ) {
-
-    errors.guestEmail =
-      'Format alamat email tidak valid.'
-
+    newErrors.guestEmail = 'Format alamat email tidak valid.'
   }
 
+  errors.value = newErrors
 
-  // Simpan semua error
-  fieldErrors.value = errors
-
-  // Jika tidak ada error, hasilnya true
-  return Object.keys(errors).length === 0
-
-}
-function clearFieldError(field: string): void {
-
-  const updatedErrors = {
-    ...fieldErrors.value
-  }
-
-  delete updatedErrors[field]
-
-  fieldErrors.value = updatedErrors
-
+  return Object.keys(newErrors).length === 0
 }
 
-
 // ======================================
-// 15. PROSES FORM
+// 6. STEP ONE: CHECK AVAILABILITY
 // ======================================
 
-async function handleSubmit() {
+const handleSubmit = async () => {
+  if (isSubmitting.value || isCreatingBooking.value) return
 
   isPreviewVisible.value = false
+  serverQuote.value = null
+  bookingError.value = ''
+  bookingResult.value = null
 
-  // Jalankan validasi
-  const isValid = validateForm()
+  if (!validateForm()) return
+  if (!selectedVilla.value) return
 
-  if (!isValid) {
+  isSubmitting.value = true
+  availabilityStatus.value = 'idle'
+  availabilityMessage.value = ''
+
+  try {
+    const response = await $fetch<AvailabilityCheckResponse>(
+      '/api/availability/check',
+      {
+        method: 'POST',
+        body: {
+          villaId: form.value.villaId,
+          checkIn: form.value.checkIn,
+          checkOut: form.value.checkOut
+        }
+      }
+    )
+
+    availabilityStatus.value = response.available ? 'available' : 'unavailable'
+
+    if (!response.available) {
+      // ✅ PERBAIKAN: pesan jelas menyebut rentang tanggal yang dipilih user
+      errors.value.checkOut = buildConflictMessage()
+      availabilityMessage.value = ''
+      return
+    }
+
+    // ✅ Tersedia → tampilkan banner hijau sukses
+    availabilityMessage.value = response.message
+    serverQuote.value = response
+    isPreviewVisible.value = true
+
+  } catch (error: unknown) {
+    console.error('Booking availability error:', error)
+
+    availabilityStatus.value = 'error'
+    availabilityMessage.value = getApiErrorMessage(
+      error,
+      'Gagal memeriksa ketersediaan. Periksa koneksi dan coba kembali.'
+    )
+  } finally {
+    isSubmitting.value = false
+  }
+}
+
+// ======================================
+// 7. STEP TWO: CREATE BOOKING
+// ======================================
+
+const confirmBooking = async () => {
+  if (isCreatingBooking.value || isSubmitting.value) return
+
+  if (!validateForm()) {
+    isPreviewVisible.value = false
     return
   }
 
-  // Aktifkan loading
-  isSubmitting.value = true
+  if (!selectedVilla.value || !serverQuote.value) {
+    bookingError.value =
+      'Silakan periksa ketersediaan villa terlebih dahulu.'
 
-  try {
-
-    // Simulasi proses pemeriksaan
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 500)
-    })
-
-    // Tampilkan preview
-    isPreviewVisible.value = true
-
-  } finally {
-
-    // Matikan loading
-    isSubmitting.value = false
-
+    return
   }
 
+  isCreatingBooking.value = true
+  bookingError.value = ''
+  bookingResult.value = null
+
+  try {
+    const payload: BookingCreateRequest = {
+      villaId: form.value.villaId,
+      guestName: form.value.guestName.trim(),
+      guestEmail: form.value.guestEmail.trim(),
+      guestPhone: form.value.guestPhone.trim(),
+      checkIn: form.value.checkIn,
+      checkOut: form.value.checkOut,
+      guestCount: form.value.guestCount,
+      specialRequest: form.value.specialRequest.trim() || null
+    }
+
+    const response = await createBooking(payload)
+
+    bookingResult.value = response.data
+
+    // Preview tidak lagi diperlukan setelah booking tersimpan.
+    isPreviewVisible.value = false
+
+  } catch (error: unknown) {
+    console.error('Create booking error:', error)
+
+    bookingError.value = getApiErrorMessage(
+      error,
+      'Reservasi gagal dibuat. Silakan coba kembali.'
+    )
+
+    // Jika tanggal baru saja dipesan pengunjung lain,
+    // minta pengunjung memeriksa ketersediaan lagi.
+    serverQuote.value = null
+    availabilityStatus.value = 'idle'
+    availabilityMessage.value = ''
+
+  } finally {
+    isCreatingBooking.value = false
+  }
 }
+
+// ======================================
+// 8. API ERROR HELPER
+// ======================================
+
+function getApiErrorMessage(
+  error: unknown,
+  fallback: string
+): string {
+  if (typeof error !== 'object' || error === null) {
+    return fallback
+  }
+
+  const apiError = error as {
+    data?: {
+      statusMessage?: string
+      message?: string
+    }
+    statusMessage?: string
+    message?: string
+  }
+
+  return (
+    apiError.data?.statusMessage ??
+    apiError.data?.message ??
+    apiError.statusMessage ??
+    apiError.message ??
+    fallback
+  )
+}
+
+// ======================================
+// 9. INITIALIZATION
+// ======================================
+
+onMounted(() => {
+  today.value = getTodayString()
+})
 
 </script>
 
-
-
 <template>
-
   <section id="booking" class="booking-section">
-
     <div class="booking-container">
 
       <!-- HEADING -->
       <div class="booking-heading">
-
-        <span class="eyebrow">
-          RESERVATION
-        </span>
-
-        <h2>
-          Book Your
-          <span>Perfect Stay.</span>
-        </h2>
-
-        <p>
-          Pilih villa dan tanggal menginap untuk
-          melihat estimasi biaya reservasi.
-        </p>
-
+        <span class="eyebrow">RESERVATION</span>
+        <h2>Book Your <span>Perfect Stay.</span></h2>
+        <p>Pilih villa dan tanggal menginap untuk melihat estimasi biaya reservasi.</p>
       </div>
 
-
-        <div
-        v-if="villas.length === 0"
-        class="empty-state"
-        role="status"
-        >
+      <!-- ✅ STATE 1: EMPTY -->
+      <div v-if="villas.length === 0" class="empty-state" role="status">
         <span>🏡</span>
-
         <h3>Belum Ada Villa Tersedia</h3>
+        <p>Saat ini belum ada unit villa yang dapat dipesan. Silakan kembali lagi nanti.</p>
+      </div>
 
-        <p>
-            Saat ini belum ada unit villa yang dapat dipesan.
-            Silakan kembali lagi nanti.
-        </p>
+      <!-- ✅ STATE 2: SUCCESS (pakai komponen) -->
+      <div v-if="bookingResult" class="booking-success-wrapper" aria-live="polite">
+        <BookingConfirmation :booking="bookingResult" />
+
+        <!-- Tombol navigasi = tanggung jawab parent (bukan komponen) -->
+        <div class="success-actions">
+          <NuxtLink to="/#villas" class="success-btn success-btn-primary">
+            ← Lihat Villa Lain
+          </NuxtLink>
+          <NuxtLink to="/" class="success-btn success-btn-outline">
+            Kembali ke Beranda
+          </NuxtLink>
         </div>
+      </div>
 
-      <!-- BOOKING FORM -->
-    <form
-        v-else
+      <!-- ✅ STATE 3: FORM (v-if mandiri) -->
+      <form
+        v-if="villas.length > 0 && !bookingResult && !isPreviewVisible"
         class="booking-form"
         novalidate
         @submit.prevent="handleSubmit"
-    >
-
+      >
         <!-- PILIH VILLA -->
         <div class="form-group full-width">
-
-          <label for="villa">
-            Pilih Villa
-          </label>
-
-        <select
-        id="villa"
-        v-model.number="selectedVillaId"
-        :disabled="villas.length === 0"
-        :aria-invalid="Boolean(fieldErrors.villa)"
-        required
-        >
-        <option
-            v-for="villa in villas"
-            :key="villa.id"
-            :value="villa.id"
-        >
-            {{ villa.name }} -
-            {{ formatRupiah(villa.pricePerNight) }} / malam
-        </option>
-        </select>
-
-        <small v-if="selectedVilla">
-        Kapasitas maksimum:
-        {{ selectedVilla.capacity }} orang
-        </small>
-
-        <small
-        v-if="fieldErrors.villa"
-        class="field-error"
-        >
-        {{ fieldErrors.villa }}
-        </small>
-
-
+          <label for="villa">Pilih Villa</label>
+          <select
+            id="villa"
+            v-model.number="form.villaId"
+            :aria-invalid="Boolean(errors.villaId)"
+            @change="clearError('villaId')"
+            required
+          >
+            <option v-for="villa in villas" :key="villa.id" :value="villa.id">
+              {{ villa.name }} - {{ formatRupiah(villa.pricePerNight) }} / malam
+            </option>
+          </select>
+          <small v-if="selectedVilla">Kapasitas maksimum: {{ selectedVilla.capacity }} orang</small>
+          <small v-if="errors.villaId" class="field-error">{{ errors.villaId }}</small>
         </div>
-
 
         <!-- CHECK-IN -->
         <div class="form-group">
-
-          <label for="checkIn">
-            Check-in
-          </label>
-
-        <input
-        id="checkIn"
-        v-model="checkIn"
-        type="date"
-        :min="today"
-        :aria-invalid="Boolean(fieldErrors.checkIn)"
-        aria-describedby="checkIn-help"
-        required
-        />
-
-        <small id="checkIn-help">
-        Tanggal mulai menginap
-        </small>
-
-        <small
-        v-if="fieldErrors.checkIn"
-        class="field-error"
-        >
-        {{ fieldErrors.checkIn }}
-        </small>
-
-
+          <label for="checkIn">Check-in</label>
+          <input
+            id="checkIn"
+            v-model="form.checkIn"
+            type="date"
+            :min="today"
+            :aria-invalid="Boolean(errors.checkIn)"
+            @input="clearError('checkIn')"
+            required
+          />
+          <small v-if="errors.checkIn" class="field-error">{{ errors.checkIn }}</small>
         </div>
-
 
         <!-- CHECK-OUT -->
         <div class="form-group">
-
-          <label for="checkOut">
-            Check-out
-          </label>
-
-                <input
-                id="checkOut"
-                v-model="checkOut"
-                type="date"
-                :min="minCheckOut"
-                :disabled="!checkIn"
-                :aria-invalid="Boolean(fieldErrors.checkOut)"
-                required
-                />
-
-                <small>
-                Minimal satu hari setelah check-in
-                </small>
-
-                <small
-                v-if="fieldErrors.checkOut"
-                class="field-error"
-                >
-                {{ fieldErrors.checkOut }}
-                </small>
+          <label for="checkOut">Check-out</label>
+          <input
+            id="checkOut"
+            v-model="form.checkOut"
+            type="date"
+            :min="minCheckOut"
+            :disabled="!form.checkIn"
+            :aria-invalid="Boolean(errors.checkOut)"
+            @input="clearError('checkOut')"
+            required
+          />
+          <small v-if="errors.checkOut" class="field-error">{{ errors.checkOut }}</small>
         </div>
 
+        <!-- AVAILABILITY MESSAGE -->
         <div
-        v-if="availabilityMessage"
-        class="availability-message full-width"
-        :class="{
-            'is-unavailable': hasDateConflict
-        }"
-        role="status"
+          v-if="availabilityMessage"
+          class="availability-message"
+          :class="{ 'is-unavailable': availabilityStatus === 'unavailable' || availabilityStatus === 'error' }"
+          role="status"
         >
-        <span v-if="hasDateConflict">✕</span>
-        <span v-else>✓</span>
-
-        {{ availabilityMessage }}
+          <span>{{ availabilityStatus === 'available' ? '✓' : '!' }}</span>
+          {{ availabilityMessage }}
         </div>
-
-
 
         <!-- JUMLAH TAMU -->
         <div class="form-group full-width">
-
-          <label for="guestCount">
-            Jumlah Tamu
-          </label>
-
-
-                <input
-                id="guestCount"
-                v-model.number="guestCount"
-                type="number"
-                min="1"
-                :max="maxGuests"
-                step="1"
-                :aria-invalid="Boolean(fieldErrors.guestCount)"
-                required
-                />
-
-                <small>
-                Maksimal {{ maxGuests }} orang untuk villa ini.
-                </small>
-
-                <small
-                v-if="fieldErrors.guestCount"
-                class="field-error"
-                >
-                {{ fieldErrors.guestCount }}
-                </small>
-
-
+          <label for="guestCount">Jumlah Tamu</label>
+          <input
+            id="guestCount"
+            v-model.number="form.guestCount"
+            type="number"
+            min="1"
+            :max="maxGuests"
+            step="1"
+            :aria-invalid="Boolean(errors.guestCount)"
+            @input="clearError('guestCount')"
+            required
+          />
+          <small>Maksimal {{ maxGuests }} orang untuk villa ini.</small>
+          <small v-if="errors.guestCount" class="field-error">{{ errors.guestCount }}</small>
         </div>
-
 
         <!-- INFORMASI PELANGGAN -->
-        <div class="form-divider full-width">
-          Informasi Pelanggan
-        </div>
-
+        <div class="form-divider full-width">Informasi Pelanggan</div>
 
         <div class="form-group full-width">
-
-          <label for="guestName">
-            Nama Lengkap
-          </label>
-
-          
-            <input
+          <label for="guestName">Nama Lengkap</label>
+          <input
             id="guestName"
-            v-model.trim="guestName"
+            v-model.trim="form.guestName"
             type="text"
             minlength="3"
             maxlength="100"
             placeholder="Masukkan nama lengkap"
             autocomplete="name"
-            :aria-invalid="Boolean(fieldErrors.guestName)"
+            :aria-invalid="Boolean(errors.guestName)"
+            @input="clearError('guestName')"
             required
-            />
-
-            <small
-            v-if="fieldErrors.guestName"
-            class="field-error"
-            >
-            {{ fieldErrors.guestName }}
-            </small>
-
+          />
+          <small v-if="errors.guestName" class="field-error">{{ errors.guestName }}</small>
         </div>
 
-
         <div class="form-group">
-
-          <label for="guestPhone">
-            Nomor Telepon / WhatsApp
-          </label>
-
-            <input
+          <label for="guestPhone">Nomor Telepon / WhatsApp</label>
+          <input
             id="guestPhone"
-            v-model.trim="guestPhone"
+            v-model.trim="form.guestPhone"
             type="tel"
             inputmode="tel"
             maxlength="20"
-            placeholder="081234567890"
+            placeholder="0812xxx"
             autocomplete="tel"
-            :aria-invalid="Boolean(fieldErrors.guestPhone)"
+            :aria-invalid="Boolean(errors.guestPhone)"
+            @input="clearError('guestPhone')"
             required
-            />
-
-            <small>
-            Contoh: 081234567890 atau +6281234567890
-            </small>
-
-            <small
-            v-if="fieldErrors.guestPhone"
-            class="field-error"
-            >
-            {{ fieldErrors.guestPhone }}
-            </small>
-
-
+          />
+          <small v-if="errors.guestPhone" class="field-error">{{ errors.guestPhone }}</small>
         </div>
 
-
         <div class="form-group">
-
-          <label for="guestEmail">
-            Email (Opsional)
-          </label>
-            <input
+          <label for="guestEmail">Email (Opsional)</label>
+          <input
             id="guestEmail"
-            v-model.trim="guestEmail"
+            v-model.trim="form.guestEmail"
             type="email"
             maxlength="254"
             placeholder="nama@email.com"
             autocomplete="email"
-            :aria-invalid="Boolean(fieldErrors.guestEmail)"
-            />
-
-            <small
-            v-if="fieldErrors.guestEmail"
-            class="field-error"
-            >
-            {{ fieldErrors.guestEmail }}
-            </small>
-
+            :aria-invalid="Boolean(errors.guestEmail)"
+            @input="clearError('guestEmail')"
+          />
+          <small v-if="errors.guestEmail" class="field-error">{{ errors.guestEmail }}</small>
         </div>
 
-
-        <!-- PERMINTAAN KHUSUS -->
         <div class="form-group full-width">
-
-          <label for="specialRequest">
-            Permintaan Khusus (Opsional)
-          </label>
-            <textarea
+          <label for="specialRequest">Permintaan Khusus (Opsional)</label>
+          <textarea
             id="specialRequest"
-            v-model.trim="specialRequest"
+            v-model.trim="form.specialRequest"
             rows="3"
             maxlength="500"
             placeholder="Contoh: membutuhkan extra bed..."
-            />
-
+            @input="clearError('specialRequest')"
+          />
         </div>
-
 
         <!-- RINGKASAN HARGA -->
         <div class="price-summary full-width">
-
-          <h3>
-            Estimasi Biaya
-          </h3>
-
+          <h3>Estimasi Biaya</h3>
           <div class="price-row">
-
             <span>Villa</span>
-
-            <strong>
-              {{ selectedVilla?.name ?? '-' }}
-            </strong>
-
+            <strong>{{ selectedVilla?.name ?? '-' }}</strong>
           </div>
-
           <div class="price-row">
-
             <span>Harga per malam</span>
-
-            <strong>
-              {{ formatRupiah(selectedVilla?.pricePerNight ?? 0) }}
-            </strong>
-
+            <strong>{{ formatRupiah(displayedPricePerNight) }}</strong>
           </div>
-
           <div class="price-row">
-
             <span>Durasi menginap</span>
-
-            <strong>
-              {{ numberOfNights }} malam
-            </strong>
-
+            <strong>{{ displayedNights }} malam</strong>
           </div>
-
           <div class="price-row">
-
             <span>Jumlah tamu</span>
-
-            <strong>
-              {{ guestCount }} orang
-            </strong>
-
+            <strong>{{ form.guestCount }} orang</strong>
           </div>
-
           <div class="price-total">
-
             <span>Estimasi Total</span>
-
-            <strong>
-              {{ formatRupiah(totalPrice) }}
-            </strong>
-
+            <strong>{{ formatRupiah(displayedTotalPrice) }}</strong>
           </div>
-
         </div>
 
-        <div
-        v-if="Object.keys(fieldErrors).length > 0"
-        class="error-summary full-width"
-        role="alert"
-        >
-        Ada beberapa informasi yang perlu diperbaiki.
-        Periksa kembali input yang ditandai sebelum melanjutkan.
+        <div v-if="Object.keys(errors).length > 0" class="error-summary full-width" role="alert">
+          Ada beberapa informasi yang perlu diperbaiki. Periksa kembali input yang ditandai.
         </div>
-
-
 
         <!-- SUBMIT BUTTON -->
         <div class="form-actions full-width">
-
-
-            <button
+          <button
             type="submit"
             class="submit-button"
             :disabled="isSubmitting || villas.length === 0"
             :aria-busy="isSubmitting"
-            >
-            <template v-if="isSubmitting">
-                <span class="loading-spinner"></span>
-                Memeriksa Reservasi...
-            </template>
-
-            <template v-else>
-                Tampilkan Ringkasan Reservasi →
-            </template>
-            </button>
-
-            <p>
-            Ini masih simulasi frontend dan belum menyimpan
-            reservasi ke database.
-            </p>
-
-
+          >
+            <span v-if="isSubmitting" class="loading-spinner"></span>
+            {{ isSubmitting ? 'Memeriksa Reservasi...' : 'Tampilkan Ringkasan Reservasi →' }}
+          </button>
+          <p>Periksa ketersediaan terlebih dahulu sebelum mengonfirmasi reservasi.</p>
         </div>
-
       </form>
 
+      <!-- ✅ bookingError -->
+      <div v-if="bookingError" class="error-summary" role="alert">
+        {{ bookingError }}
+      </div>
 
-      <!-- HASIL PREVIEW -->
+      <!-- ✅ STATE 4: PREVIEW (v-if mandiri) -->
       <div
-        v-if="isPreviewVisible && selectedVilla"
+        v-if="villas.length > 0 && !bookingResult && isPreviewVisible && selectedVilla"
         class="preview-card"
         aria-live="polite"
       >
-
         <div class="preview-heading">
           <span>✓</span>
-
           <div>
             <h3>Ringkasan Reservasi Berhasil Dibuat</h3>
-
-            <p>
-              Periksa kembali informasi berikut.
+            <p>Periksa kembali informasi berikut.</p>
+            <p v-if="serverQuote" class="quote-note">
+              Estimasi harga dihitung berdasarkan data villa yang diperoleh dari server.
+              Ini belum merupakan konfirmasi reservasi.
             </p>
           </div>
         </div>
 
-
         <div class="preview-details">
-
-          <div>
-            <span>Nama Pelanggan</span>
-            <strong>{{ guestName }}</strong>
-          </div>
-
-          <div>
-            <span>Nomor Telepon</span>
-            <strong>{{ guestPhone }}</strong>
-          </div>
-
-          <div v-if="guestEmail">
-            <span>Email</span>
-            <strong>{{ guestEmail }}</strong>
-          </div>
-
-          <div>
-            <span>Villa</span>
-            <strong>{{ selectedVilla.name }}</strong>
-          </div>
-
-          <div>
-            <span>Check-in</span>
-            <strong>{{ formatBookingDate(checkIn) }}</strong>
-          </div>
-
-          <div>
-            <span>Check-out</span>
-            <strong>{{ formatBookingDate(checkOut) }}</strong>
-          </div>
-
-          <div>
-            <span>Durasi</span>
-            <strong>{{ numberOfNights }} malam</strong>
-          </div>
-
-          <div>
-            <span>Jumlah Tamu</span>
-            <strong>{{ guestCount }} orang</strong>
-          </div>
-
+          <div><span>Nama Pelanggan</span><strong>{{ form.guestName }}</strong></div>
+          <div><span>Nomor Telepon</span><strong>{{ form.guestPhone }}</strong></div>
+          <div v-if="form.guestEmail"><span>Email</span><strong>{{ form.guestEmail }}</strong></div>
+          <div><span>Villa</span><strong>{{ selectedVilla.name }}</strong></div>
+          <div><span>Check-in</span><strong>{{ formatBookingDate(form.checkIn) }}</strong></div>
+          <div><span>Check-out</span><strong>{{ formatBookingDate(form.checkOut) }}</strong></div>
+          <div><span>Durasi</span><strong>{{ displayedNights }} malam</strong></div>
+          <div><span>Jumlah Tamu</span><strong>{{ form.guestCount }} orang</strong></div>
           <div class="preview-total">
             <span>Total Estimasi</span>
-            <strong>{{ formatRupiah(totalPrice) }}</strong>
+            <strong>{{ formatRupiah(displayedTotalPrice) }}</strong>
           </div>
-
         </div>
 
-        <p v-if="specialRequest">
-          <strong>Permintaan khusus:</strong>
-          {{ specialRequest }}
+        <p v-if="form.specialRequest">
+          <strong>Permintaan khusus:</strong> {{ form.specialRequest }}
         </p>
 
-        <div class="demo-notice">
-          <strong>Catatan:</strong>
-          Data ini baru ditampilkan di browser.
-          Belum tersimpan dan belum mengunci tanggal villa.
-          Tahap penyimpanan akan kita buat pada Backend Development.
+        <div class="preview-actions">
+          <button
+            type="button"
+            class="submit-button"
+            :disabled="isCreatingBooking"
+            :aria-busy="isCreatingBooking"
+            @click="confirmBooking"
+          >
+            <span v-if="isCreatingBooking" class="loading-spinner"></span>
+            {{ isCreatingBooking ? 'Menyimpan Reservasi...' : 'Konfirmasi Reservasi' }}
+          </button>
+          <p>Reservasi akan disimpan setelah kamu menekan tombol konfirmasi.</p>
         </div>
-
       </div>
 
     </div>
-
   </section>
-
 </template>
-
 
 <style scoped>
 
-/* BOOKING SECTION */
+/* ✅ PERBAIKAN: wrapper success (komponen + tombol) */
+.booking-success-wrapper { margin-top: 10px; }
 
+.success-actions { display: flex; gap: 12px; margin-top: 18px; }
+.success-btn {
+  flex: 1; padding: 14px; border-radius: 9px; text-align: center;
+  text-decoration: none; font-size: 13px; font-weight: 600; transition: all 0.2s ease;
+}
+.success-btn-primary { background: #183d32; color: white; }
+.success-btn-primary:hover { background: #0f2820; transform: translateY(-1px); }
+.success-btn-outline { background: transparent; color: #183d32; border: 2px solid #183d32; }
+.success-btn-outline:hover { background: #183d32; color: white; }
+
+@media (max-width: 600px) {
+  .success-actions { flex-direction: column; }
+}
+
+/* Actions */
+.success-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.success-btn {
+  flex: 1;
+  padding: 14px;
+  border-radius: 9px;
+  text-align: center;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.success-btn-primary { background: #183d32; color: white; }
+.success-btn-primary:hover { background: #0f2820; transform: translateY(-1px); }
+
+.success-btn-outline {
+  background: transparent;
+  color: #183d32;
+  border: 2px solid #183d32;
+}
+.success-btn-outline:hover { background: #183d32; color: white; }
+
+@media (max-width: 600px) {
+  .booking-success { padding: 28px 20px; }
+  .booking-code-box { flex-direction: column; align-items: stretch; }
+  .copy-button { width: 100%; }
+  .success-grid { grid-template-columns: 1fr; }
+  .success-actions { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-success { animation: none; }
+  .success-icon circle,
+  .success-icon path { animation: none; stroke-dashoffset: 0; }
+}
+
+.preview-actions {
+  margin-top: 25px;
+  text-align: center;
+}
+
+.preview-actions p {
+  margin-top: 12px;
+  color: #89918b;
+  font-size: 11px;
+}
+
+
+/* ✅ PERBAIKAN 5: CSS tetap sama, hanya dirapikan indentasinya agar konsisten */
 .booking-section {
   padding: 90px 24px;
   background: #f5f6f0;
@@ -1100,9 +778,6 @@ async function handleSubmit() {
   max-width: 850px;
   margin: auto;
 }
-
-
-/* HEADING */
 
 .booking-heading {
   margin-bottom: 35px;
@@ -1133,9 +808,6 @@ async function handleSubmit() {
   font-size: 14px;
   line-height: 1.8;
 }
-
-
-/* FORM */
 
 .booking-form {
   display: grid;
@@ -1173,13 +845,14 @@ async function handleSubmit() {
   border: 1px solid #dfe7df;
   border-radius: 7px;
   outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
   border-color: #38765c;
-  box-shadow: 0 0 0 3px rgba(56, 118, 92, 0.10);
+  box-shadow: 0 0 0 3px rgba(56, 118, 92, 0.15); /* ✅ Dipertebal sedikit untuk aksesibilitas fokus */
 }
 
 .form-group input:disabled {
@@ -1200,9 +873,6 @@ async function handleSubmit() {
   font-weight: bold;
   border-bottom: 1px solid #e9eee9;
 }
-
-
-/* PRICE SUMMARY */
 
 .price-summary {
   margin-top: 5px;
@@ -1250,9 +920,6 @@ async function handleSubmit() {
   font-family: Georgia, serif;
 }
 
-
-/* BUTTON */
-
 .form-actions {
   text-align: center;
 }
@@ -1268,10 +935,19 @@ async function handleSubmit() {
   font-weight: bold;
   cursor: pointer;
   transition: background 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
-.submit-button:hover {
-  background: #285849;
+.submit-button:hover:not(:disabled) {
+  background: #0f2820;
+}
+
+.submit-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .form-actions p {
@@ -1279,21 +955,6 @@ async function handleSubmit() {
   color: #89918b;
   font-size: 11px;
 }
-
-
-/* ERROR */
-
-.error-message {
-  padding: 14px;
-  color: #a52d2d;
-  background: #fff0f0;
-  border: 1px solid #f0cccc;
-  border-radius: 7px;
-  font-size: 13px;
-}
-
-
-/* PREVIEW */
 
 .preview-card {
   margin-top: 30px;
@@ -1377,40 +1038,6 @@ async function handleSubmit() {
   line-height: 1.7;
 }
 
-
-/* RESPONSIVE */
-
-@media (max-width: 600px) {
-
-  .booking-section {
-    padding: 60px 16px;
-  }
-
-  .booking-form {
-    grid-template-columns: 1fr;
-    padding: 20px;
-    gap: 18px;
-  }
-
-  .preview-card {
-    padding: 20px;
-  }
-
-  .preview-details {
-    grid-template-columns: 1fr;
-  }
-
-  .preview-details .preview-total {
-    grid-column: auto;
-  }
-
-}
-
-
-/* =================================
-   EMPTY STATE
-================================= */
-
 .empty-state {
   padding: 45px 25px;
   background: white;
@@ -1434,11 +1061,6 @@ async function handleSubmit() {
   line-height: 1.8;
 }
 
-
-/* =================================
-   FIELD ERRORS
-================================= */
-
 .field-error {
   color: #b42318 !important;
   font-size: 12px !important;
@@ -1451,11 +1073,6 @@ async function handleSubmit() {
   background: #fffafa;
 }
 
-
-/* =================================
-   ERROR SUMMARY
-================================= */
-
 .error-summary {
   padding: 14px 16px;
   color: #a52d2d;
@@ -1465,11 +1082,6 @@ async function handleSubmit() {
   font-size: 13px;
   line-height: 1.6;
 }
-
-
-/* =================================
-   AVAILABILITY MESSAGE
-================================= */
 
 .availability-message {
   display: flex;
@@ -1490,27 +1102,10 @@ async function handleSubmit() {
   border-color: #f0cccc;
 }
 
-
-/* =================================
-   BUTTON DISABLED
-================================= */
-
-.submit-button:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-
-
-/* =================================
-   LOADING SPINNER
-================================= */
-
 .loading-spinner {
   display: inline-block;
   width: 15px;
   height: 15px;
-  margin-right: 8px;
-  vertical-align: middle;
   border: 2px solid rgba(255, 255, 255, 0.4);
   border-top-color: white;
   border-radius: 50%;
@@ -1518,52 +1113,26 @@ async function handleSubmit() {
 }
 
 @keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  to { transform: rotate(360deg); }
 }
 
-
-/* =================================
-   SMALL MOBILE
-================================= */
+@media (max-width: 600px) {
+  .booking-section { padding: 60px 16px; }
+  .booking-form { grid-template-columns: 1fr; padding: 20px; gap: 18px; }
+  .preview-card { padding: 20px; }
+  .preview-details { grid-template-columns: 1fr; }
+  .preview-details .preview-total { grid-column: auto; }
+}
 
 @media (max-width: 420px) {
-
-  .price-summary {
-    padding: 18px;
-  }
-
-  .price-total {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .price-total strong {
-    font-size: 20px;
-  }
-
-  .submit-button {
-    padding: 14px 10px;
-    font-size: 12px;
-  }
-
-  .preview-heading h3 {
-    font-size: 15px;
-  }
-
+  .price-summary { padding: 18px; }
+  .price-total { align-items: flex-start; flex-direction: column; }
+  .price-total strong { font-size: 20px; }
+  .submit-button { padding: 14px 10px; font-size: 12px; }
+  .preview-heading h3 { font-size: 15px; }
 }
-
-
-/* REDUCE ANIMATION FOR ACCESSIBILITY */
 
 @media (prefers-reduced-motion: reduce) {
-
-  .loading-spinner {
-    animation: none;
-  }
-
+  .loading-spinner { animation: none; }
 }
-
-
 </style>
