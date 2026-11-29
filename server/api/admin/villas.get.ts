@@ -5,6 +5,8 @@ import {
   type VillaRow
 } from '../../utils/villa-mapper'
 
+import { hashSessionToken } from '../../utils/admin-session'
+
 // Bentuk data untuk halaman admin (termasuk villa non-aktif)
 interface AdminVilla {
   id: number
@@ -23,12 +25,36 @@ interface AdminVilla {
 }
 
 export default defineEventHandler(async (event) => {
-  // ⚠️ Endpoint ini otomatis dilindungi oleh server/middleware/admin-auth.ts
-  // karena path-nya diawali "/api/admin/". Tidak perlu cek token lagi di sini.
+
+  const sessionToken = getCookie (event, 'villa_admin_session')
+  if (!sessionToken) {
+    throw createError ({
+      statusCode : 401,
+      statusMessage : 'Session tidak ditemukan, silahkan login ulang.'
+    })
+  }
+
+  const tokenHash = await hashSessionToken(sessionToken)
 
   const db = getD1(event)
 
-  // ✅ PERBAIKAN: admin lihat SEMUA villa (aktif + non-aktif), tanpa filter is_active
+  const session = await db.prepare(`
+    SELECT id, admin_id, expires_at 
+    FROM admin_sessions 
+    WHERE token_hash = ? 
+      AND expires_at > CURRENT_TIMESTAMP 
+    LIMIT 1`)
+    .bind(tokenHash)
+    .first <{ id: number; admin_id: number; expires_at: string; }> ()
+
+    if (!session) {
+      throw createError ({
+        statusCode : 401,
+        statusMessage : 'Session tidak valid/expired'
+      })
+    }
+
+  // ✅ Session Valid, lanjut ambil data
   const result = await db.prepare(`
     SELECT ${VILLA_SELECT_COLUMNS}
     FROM villas
@@ -51,7 +77,6 @@ export default defineEventHandler(async (event) => {
       imageUrl: villa.imageUrl,
       gallery: villa.gallery,
       amenities: villa.amenities,
-      // ✅ Konversi boolean -> number agar cocok dgn `villa.isActive === 1` di UI
       isActive: villa.isActive ? 1 : 0
     }
   })

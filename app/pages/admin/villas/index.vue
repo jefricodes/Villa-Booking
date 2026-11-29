@@ -21,7 +21,7 @@ interface Villa {
   bedrooms: number
   bathrooms: number
   location: string
-  isActive: boolean
+  isActive: number
 }
 
 const villas = ref<Villa[]>([])
@@ -36,7 +36,7 @@ async function loadVillas() {
     const response = await $fetch<{
       success: boolean
       data: Villa[]
-    }>('/api/villas')
+    }>('/api/admin/villas')
 
     villas.value = response.data
   } catch {
@@ -111,11 +111,11 @@ onMounted(loadVillas)
 
             <td class="p-4">
               <span
-                :class="villa.isActive
+                :class="villa.isActive === 1
                   ? 'text-green-600'
                   : 'text-red-600'"
               >
-                {{ villa.isActive ? 'Aktif' : 'Nonaktif' }}
+                {{ villa.isActive === 1 ? 'Aktif' : 'Nonaktif' }}
               </span>
             </td>
           </tr>

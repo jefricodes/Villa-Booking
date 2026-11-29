@@ -2,25 +2,15 @@
 const PASSWORD_ITERATIONS = 100_000
 
 const SALT_LENGTH = 16
-const HASH_LENGTH = 256
+const HASH_LENGTH = 32
 
-function bytesToBase64(bytes: Uint8Array): string {
-  let binary = ''
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte)
-  }
-  return btoa(binary)
+function bytesToBase64 (bytes: Uint8Array): string {
+  return btoa (String.fromCharCode(...bytes))
 }
 
 function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64)
-  const bytes = new Uint8Array(binary.length)
-
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i)
-  }
-
-  return bytes
+  return Uint8Array.from(binary, c => c.charCodeAt(0))
 }
 
 async function derivePasswordHash(
@@ -41,12 +31,12 @@ async function derivePasswordHash(
   const derivedBits = await crypto.subtle.deriveBits(
     {
       name: 'PBKDF2',
-      salt: new Uint8Array(salt).buffer,
+      salt: salt.buffer as ArrayBuffer,
       iterations,
       hash: 'SHA-256',
     },
     passwordKey,
-    HASH_LENGTH,
+    HASH_LENGTH * 8,
   )
 
   return new Uint8Array(derivedBits)

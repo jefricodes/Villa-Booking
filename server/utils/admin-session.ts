@@ -5,13 +5,8 @@ const SESSION_DURATION_SECONDS = 7 * 24 * 60 * 60
  * Mengubah byte menjadi Base64 URL-safe.
  */
 function bytesToBase64Url(bytes: Uint8Array): string {
-  let binary = ''
 
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte)
-  }
-
-  return btoa(binary)
+  return btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/g, '')
