@@ -1,68 +1,28 @@
 import { getD1 } from '../../utils/d1'
+import { requireAdmin } from '../../utils/admin-session-auth'
 import {
   mapVillaRow,
   VILLA_SELECT_COLUMNS,
   type VillaRow
 } from '../../utils/villa-mapper'
 
-import { hashSessionToken } from '../../utils/admin-session'
-
-// Bentuk data untuk halaman admin (termasuk villa non-aktif)
-interface AdminVilla {
-  id: number
-  slug: string
-  name: string
-  location: string
-  description: string
-  pricePerNight: number
-  capacity: number
-  bedrooms: number
-  bathrooms: number
-  imageUrl: string
-  gallery: string[]
-  amenities: string[]
-  isActive: number // ✅ 0/1, bukan boolean (cocok dgn interface di halaman admin)
-}
+import type { AdminVilla } from '#shared/types/admin-villa'
 
 export default defineEventHandler(async (event) => {
-
-  const sessionToken = getCookie (event, 'villa_admin_session')
-  if (!sessionToken) {
-    throw createError ({
-      statusCode : 401,
-      statusMessage : 'Session tidak ditemukan, silahkan login ulang.'
-    })
-  }
-
-  const tokenHash = await hashSessionToken(sessionToken)
+  // ✅ Session check via requireAdmin (DRY, reusable, aman)
+  await requireAdmin(event)
 
   const db = getD1(event)
 
-  const session = await db.prepare(`
-    SELECT id, admin_id, expires_at 
-    FROM admin_sessions 
-    WHERE token_hash = ? 
-      AND expires_at > CURRENT_TIMESTAMP 
-    LIMIT 1`)
-    .bind(tokenHash)
-    .first <{ id: number; admin_id: number; expires_at: string; }> ()
-
-    if (!session) {
-      throw createError ({
-        statusCode : 401,
-        statusMessage : 'Session tidak valid/expired'
-      })
-    }
-
-  // ✅ Session Valid, lanjut ambil data
+  // ✅ Ambil SEMUA villa (aktif + non-aktif) untuk admin
   const result = await db.prepare(`
     SELECT ${VILLA_SELECT_COLUMNS}
     FROM villas
     ORDER BY id ASC
   `).all<VillaRow>()
 
-  const data: AdminVilla[] = result.results.map((row) => {
-    const villa = mapVillaRow(row) // pakai mapper aman (safeJsonParse)
+  const data: AdminVilla[] = result.results.map((row: VillaRow) => {
+    const villa = mapVillaRow(row)
 
     return {
       id: villa.id,
