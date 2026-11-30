@@ -1,6 +1,5 @@
-
 import { createError, defineEventHandler, readBody } from 'h3'
-import { bookingCreateSchema, calculateNights, isValidDateOnly } from '../utils/booking-validation'
+import { bookingCreateSchema, calculateNights, isValidDateOnly, validateBookingDates } from '../utils/booking-validation'
 import { getD1 } from '../utils/d1'
 
 interface VillaRow {
@@ -9,6 +8,7 @@ interface VillaRow {
   price_per_night: number
   capacity: number
   is_active: number
+  timezone: string
 }
 
 interface InsertedBooking {
@@ -33,38 +33,11 @@ export default defineEventHandler(async (event) => {
   }
 
   const input = parsed.data
-
-  // 2. Validasi tanggal kalender.
-  if (
-    !isValidDateOnly(input.checkIn) ||
-    !isValidDateOnly(input.checkOut)
-  ) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'Tanggal reservasi tidak valid.'
-    })
-  }
-
-  const nights = calculateNights(input.checkIn, input.checkOut)
-
-  if (nights < 1 || !Number.isInteger(nights)) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'Check-out harus setelah check-in.'
-    })
-  }
-
-  // 3. Ambil database D1 dari binding Cloudflare.
   const db = getD1(event)
 
-  // 4. Ambil data villa dari D1.
+  // 2. Ambil data villa dari D1.
   const villa = await db.prepare(`
-    SELECT
-      id,
-      name,
-      price_per_night,
-      capacity,
-      is_active
+    SELECT id, name, price_per_night, capacity, is_active, timezone
     FROM villas
     WHERE id = ?
     LIMIT 1
@@ -79,11 +52,30 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // 5. Pastikan jumlah tamu sesuai kapasitas.
+  // 3. Validasi tanggal kalender (pakai shared function & timezone villa).
+  const dateValidation = validateBookingDates(input.checkIn, input.checkOut, villa.timezone)
+  if (!dateValidation.valid) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: dateValidation.error || 'Tanggal reservasi tidak valid.'
+    })
+  }
+
+  const nights = calculateNights(input.checkIn, input.checkOut)
+
+  // 4. Pastikan jumlah tamu sesuai kapasitas.
   if (input.guestCount > villa.capacity) {
     throw createError({
       statusCode: 400,
       statusMessage: `Kapasitas villa maksimal ${villa.capacity} orang.`
+    })
+  }
+
+  // 5. Validasi Quote (Cegah harga berubah saat user mengisi form).
+  if (input.quotedPricePerNight !== villa.price_per_night) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'Harga villa telah berubah. Silakan periksa kembali ringkasan reservasi.'
     })
   }
 
@@ -98,14 +90,58 @@ export default defineEventHandler(async (event) => {
 
   const now = new Date().toISOString()
 
-  // 8. Insert hanya jika tidak ada booking yang bertabrakan.
-  //
-  // Kondisi bentrokan:
-  // booking lama check_in < check_out baru
-  // DAN booking lama check_out > check_in baru.
-  //
-  // Satu statement INSERT ... SELECT ini membuat pemeriksaan
-  // dan penulisan berlangsung sebagai satu operasi database.
+  // 8. ✅ Query 1: Cek overlap + status aktif + harga cocok (sebelum insert)
+  const conflictCheck = await db.prepare(`
+    SELECT 
+      (SELECT COUNT(*) FROM bookings 
+       WHERE villa_id = ? 
+         AND status IN ('pending', 'confirmed') 
+         AND check_in < ? 
+         AND check_out > ?
+      ) AS overlap_count,
+      (SELECT is_active FROM villas WHERE id = ?) AS is_active,
+      (SELECT price_per_night FROM villas WHERE id = ?) AS current_price
+  `)
+    .bind(
+      villa.id,
+      input.checkOut,
+      input.checkIn,
+      villa.id,
+      villa.id
+    )
+    .first<{ overlap_count: number; is_active: number; current_price: number }>()
+
+  // Defensive: jika query gagal return data, tolak booking untuk aman
+  if (!conflictCheck) {
+    throw createError({
+      statusCode: 500,
+      statusMessage: 'Gagal memeriksa ketersediaan. Silakan coba kembali.'
+    })
+  }
+
+  // Jika ada overlap, villa nonaktif, atau harga berubah → tolak
+  if (conflictCheck.overlap_count > 0) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'Maaf, villa sudah dipesan pada tanggal tersebut. Silakan pilih tanggal lain.'
+    })
+  }
+
+  if (conflictCheck.is_active !== 1) {
+    throw createError({
+      statusCode: 404,
+      statusMessage: 'Villa tidak lagi aktif. Silakan pilih villa lain.'
+    })
+  }
+
+  if (conflictCheck.current_price !== villa.price_per_night) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'Harga villa telah berubah. Silakan periksa kembali ringkasan reservasi.'
+    })
+  }
+
+  // 9. ✅ Query 2: Insert booking (sederhana, pasti berhasil jika Query 1 lolos)
   const inserted = await db.prepare(`
     INSERT INTO bookings (
       booking_code,
@@ -118,21 +154,11 @@ export default defineEventHandler(async (event) => {
       guest_count,
       special_request,
       total_price,
+      quoted_price_per_night,
       status,
       created_at,
       updated_at
-    )
-    SELECT
-      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-      'pending', ?, ?
-    WHERE NOT EXISTS (
-      SELECT 1
-      FROM bookings
-      WHERE villa_id = ?
-        AND status IN ('pending', 'confirmed')
-        AND check_in < ?
-        AND check_out > ?
-    )
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
     RETURNING id, booking_code
   `)
     .bind(
@@ -146,20 +172,16 @@ export default defineEventHandler(async (event) => {
       input.guestCount,
       input.specialRequest ?? null,
       totalPrice,
+      input.quotedPricePerNight,
       now,
-      now,
-      villa.id,
-      input.checkOut,
-      input.checkIn
+      now
     )
     .first<InsertedBooking>()
 
-  // 9. Jika INSERT tidak menghasilkan baris,
-  // berarti tanggal sudah dipesan.
   if (!inserted) {
     throw createError({
-      statusCode: 409,
-      statusMessage: 'Maaf, villa sudah dipesan pada tanggal tersebut. Silakan pilih tanggal lain.'
+      statusCode: 500,
+      statusMessage: 'Gagal menyimpan reservasi. Silakan coba kembali.'
     })
   }
 

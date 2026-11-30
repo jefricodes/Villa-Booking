@@ -1,5 +1,41 @@
 import { z } from 'zod'
 
+export function getTodayInTimezone (timezone: string): string {
+  const now = new Date ()
+
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: timezone
+  })
+  return formatter.format(now)
+}
+
+export function validateBookingDates (
+  checkIn: string,
+  checkOut: string,
+  villaTimezone: string
+) : { valid: boolean, error?: string} {
+  const today = getTodayInTimezone (villaTimezone)
+
+  if (checkIn < today) {
+    return {
+      valid: false,
+      error: 'Tanggal check-in tidak boleh dimasa lalu.'
+    }
+  }
+
+  if (checkOut <= checkIn) {
+    return {
+      valid: false,
+      error: 'Check-Out harus setelah check-In'
+    }
+  }
+  return {valid: true}
+}
+
+
 export const bookingCreateSchema = z
   .strictObject({
     villaId: z.number().int().positive(),
@@ -42,7 +78,9 @@ export const bookingCreateSchema = z
       .trim()
       .max(1000, 'Permintaan khusus maksimal 1000 karakter.')
       .nullable()
-      .optional()
+      .optional(),
+
+      quotedPricePerNight: z.number().positive('harga per malam harus positif.')
   })
   .refine(
     (data) => calculateNights(data.checkIn, data.checkOut) > 0,

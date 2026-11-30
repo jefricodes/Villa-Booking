@@ -60,7 +60,12 @@ const availabilityMessage = ref('')
 const serverQuote = ref<AvailabilityCheckResponse | null>(null)
 
 const bookingResult = ref<BookingCreateResponse['data'] | null>(null)
+
 const bookingError = ref('')
+
+const availabilityControler = ref <AbortController | null> (null)
+
+
 
 // ======================================
 // 2. API COMPOSABLE
@@ -130,6 +135,12 @@ watch(
     form.value.guestCount
   ],
   () => {
+    // Batalkan request yang lagi berjalan
+    if (availabilityControler.value) {
+      availabilityControler.value.abort()
+      availabilityControler.value = null
+    }
+
     isPreviewVisible.value = false
     serverQuote.value = null
     availabilityStatus.value = 'idle'
@@ -268,6 +279,11 @@ const handleSubmit = async () => {
   availabilityMessage.value = ''
 
   try {
+    if (availabilityControler.value) {
+      availabilityControler.value.abort()
+    }
+    availabilityControler.value = new AbortController()
+
     const response = await $fetch<AvailabilityCheckResponse>(
       '/api/availability/check',
       {
@@ -276,7 +292,9 @@ const handleSubmit = async () => {
           villaId: form.value.villaId,
           checkIn: form.value.checkIn,
           checkOut: form.value.checkOut
-        }
+        },
+        // Kirim signal agar di abort
+        signal: availabilityControler.value.signal
       }
     )
 
@@ -295,6 +313,9 @@ const handleSubmit = async () => {
     isPreviewVisible.value = true
 
   } catch (error: unknown) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      return
+    }
     console.error('Booking availability error:', error)
 
     availabilityStatus.value = 'error'
@@ -339,7 +360,8 @@ const confirmBooking = async () => {
       checkIn: form.value.checkIn,
       checkOut: form.value.checkOut,
       guestCount: form.value.guestCount,
-      specialRequest: form.value.specialRequest.trim() || null
+      specialRequest: form.value.specialRequest.trim() || null,
+      quotedPricePerNight: serverQuote.value?.price.qoutedPricePerNight ?? 0
     }
 
     const response = await createBooking(payload)
@@ -351,17 +373,21 @@ const confirmBooking = async () => {
 
   } catch (error: unknown) {
     console.error('Create booking error:', error)
+    // Cek apakah error 409 conflict
+    const apiError = error as {statusCode?: number; statusMessage?: string}
+    if (apiError.statusCode === 409) {
+      bookingError.value = apiError.statusMessage || 'Harga villa telah berubah, atau villa tidak aktif. silahkan periksa kembali.'
+      // Paksa user untuk cek ulang availability
+      serverQuote.value = null
+      isPreviewVisible.value = false
+      availabilityStatus.value = 'idle'} 
+    else {
+      bookingError.value = getApiErrorMessage (error, 'Reservasi gagal dibuat, silahkan coba kembali.')
 
-    bookingError.value = getApiErrorMessage(
-      error,
-      'Reservasi gagal dibuat. Silakan coba kembali.'
-    )
-
-    // Jika tanggal baru saja dipesan pengunjung lain,
-    // minta pengunjung memeriksa ketersediaan lagi.
-    serverQuote.value = null
-    availabilityStatus.value = 'idle'
-    availabilityMessage.value = ''
+      serverQuote.value = null
+      availabilityStatus.value = 'idle'
+      availabilityMessage.value = ''
+    } 
 
   } finally {
     isCreatingBooking.value = false

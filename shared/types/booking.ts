@@ -1,4 +1,4 @@
-// shared/types/booking.ts
+
 
 // Status reservasi yang digunakan aplikasi.
 export type BookingStatus =
@@ -17,6 +17,7 @@ export interface BookingCreateRequest {
   checkOut: string
   guestCount: number
   specialRequest?: string | null
+  quotedPricePerNight: number
 }
 
 // Data reservasi yang dikembalikan backend setelah berhasil disimpan.
