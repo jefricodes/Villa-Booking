@@ -34,10 +34,10 @@ export default defineEventHandler(async (event) => {
 
   // 4. Validasi input
   if (body.pricePerNight !== undefined) {
-    if (!Number.isInteger(body.pricePerNight) || body.pricePerNight < 0) {
+    if (!Number.isInteger(body.pricePerNight) || body.pricePerNight < 100000) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Harga per malam harus berupa angka bulat positif.'
+        statusMessage: 'Harga per malam minimal Rp100.000'
       })
     }
   }

@@ -31,8 +31,8 @@ function cancelEditPrice() {
 async function savePrice(id: number) {
   if (updatingId.value !== null) return
 
-  if (!Number.isInteger(editingPrice.value) || editingPrice.value < 0) {
-    alert('Harga harus angka bulat positif.')
+  if (!Number.isInteger(editingPrice.value) || editingPrice.value < 100000) {
+    alert('Harga minimal Rp100.000')
     return
   }
 
@@ -70,6 +70,12 @@ async function toggleStatus(id: number, currentStatus: number) {
         <span class="eyebrow">ADMIN PANEL</span>
         <h1>Manajemen Villa</h1>
         <p>Kelola data villa yang tersedia.</p>
+      </div>
+
+      <div class="header-actions">
+        <NuxtLink to="/admin" class="btn btn-dashboard">
+          ← Dashboard
+        </NuxtLink>
       </div>
     </div>
 
@@ -173,6 +179,31 @@ async function toggleStatus(id: number, currentStatus: number) {
 
 .admin-header {
   margin-bottom: 28px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.btn-dashboard {
+  background: #183d32;
+  color: white;
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.btn-dashboard:hover {
+  background: #235a4a;
 }
 
 .eyebrow {

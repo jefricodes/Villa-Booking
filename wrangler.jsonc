@@ -17,8 +17,8 @@
     "d1_databases": [
       {
         "binding": "DB",
-        "database_name": "villa-booking-dev",
-        "database_id": "4cceff4b-cf75-47af-ad8a-ca6a16ef814a",
+        "database_name": "villa-booking-preview",
+        "database_id": "973c34f0-a158-4607-ab44-b002771e04e3",
         "migrations_dir": "migrations"
       }
     ]
