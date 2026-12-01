@@ -1,5 +1,5 @@
 import { createError, defineEventHandler, readBody } from 'h3'
-import { bookingCreateSchema, calculateNights, isValidDateOnly, validateBookingDates } from '../utils/booking-validation'
+import { bookingCreateSchema, calculateNights, validateBookingDates } from '../utils/booking-validation'
 import { getD1 } from '../utils/d1'
 
 interface VillaRow {
@@ -90,59 +90,22 @@ export default defineEventHandler(async (event) => {
 
   const now = new Date().toISOString()
 
-  // 8. ✅ Query 1: Cek overlap + status aktif + harga cocok (sebelum insert)
-  const conflictCheck = await db.prepare(`
-    SELECT 
-      (SELECT COUNT(*) FROM bookings 
-       WHERE villa_id = ? 
-         AND status IN ('pending', 'confirmed') 
-         AND check_in < ? 
-         AND check_out > ?
-      ) AS overlap_count,
-      (SELECT is_active FROM villas WHERE id = ?) AS is_active,
-      (SELECT price_per_night FROM villas WHERE id = ?) AS current_price
-  `)
-    .bind(
-      villa.id,
-      input.checkOut,
-      input.checkIn,
-      villa.id,
-      villa.id
-    )
-    .first<{ overlap_count: number; is_active: number; current_price: number }>()
-
-  // Defensive: jika query gagal return data, tolak booking untuk aman
-  if (!conflictCheck) {
-    throw createError({
-      statusCode: 500,
-      statusMessage: 'Gagal memeriksa ketersediaan. Silakan coba kembali.'
-    })
-  }
-
-  // Jika ada overlap, villa nonaktif, atau harga berubah → tolak
-  if (conflictCheck.overlap_count > 0) {
-    throw createError({
-      statusCode: 409,
-      statusMessage: 'Maaf, villa sudah dipesan pada tanggal tersebut. Silakan pilih tanggal lain.'
-    })
-  }
-
-  if (conflictCheck.is_active !== 1) {
-    throw createError({
-      statusCode: 404,
-      statusMessage: 'Villa tidak lagi aktif. Silakan pilih villa lain.'
-    })
-  }
-
-  if (conflictCheck.current_price !== villa.price_per_night) {
-    throw createError({
-      statusCode: 409,
-      statusMessage: 'Harga villa telah berubah. Silakan periksa kembali ringkasan reservasi.'
-    })
-  }
-
-  // 9. ✅ Query 2: Insert booking (sederhana, pasti berhasil jika Query 1 lolos)
+  // 8. ✅ ATOMIC INSERT: Satu statement untuk cek overlap + villa aktif + harga cocok + insert
+  // Menggunakan CTE (WITH clause) untuk menghindari duplikasi parameter
   const inserted = await db.prepare(`
+    WITH villa_check AS (
+      SELECT id, is_active, price_per_night
+      FROM villas
+      WHERE id = ?
+    ),
+    overlap_check AS (
+      SELECT COUNT(*) AS cnt
+      FROM bookings
+      WHERE villa_id = ?
+        AND status IN ('pending', 'confirmed')
+        AND check_in < ?
+        AND check_out > ?
+    )
     INSERT INTO bookings (
       booking_code,
       villa_id,
@@ -158,27 +121,80 @@ export default defineEventHandler(async (event) => {
       status,
       created_at,
       updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+    )
+    SELECT
+      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?
+    FROM villa_check, overlap_check
+    WHERE overlap_check.cnt = 0
+      AND villa_check.is_active = 1
+      AND villa_check.price_per_night = ?
     RETURNING id, booking_code
   `)
     .bind(
-      bookingCode,
-      villa.id,
-      input.guestName,
-      input.guestEmail,
-      input.guestPhone,
-      input.checkIn,
-      input.checkOut,
-      input.guestCount,
-      input.specialRequest ?? null,
-      totalPrice,
-      input.quotedPricePerNight,
-      now,
-      now
+      // Parameters untuk CTE villa_check dan overlap_check
+      villa.id,              // ?1: villa_id untuk villa_check
+      villa.id,              // ?2: villa_id untuk overlap_check
+      input.checkOut,        // ?3: check_out untuk overlap (check_in < ?)
+      input.checkIn,         // ?4: check_in untuk overlap (check_out > ?)
+      // Parameters untuk INSERT SELECT
+      bookingCode,           // ?5: booking_code
+      villa.id,              // ?6: villa_id
+      input.guestName,       // ?7
+      input.guestEmail,      // ?8
+      input.guestPhone,      // ?9
+      input.checkIn,         // ?10: check_in
+      input.checkOut,        // ?11: check_out
+      input.guestCount,      // ?12
+      input.specialRequest ?? null, // ?13
+      totalPrice,            // ?14: total_price
+      input.quotedPricePerNight,    // ?15: quoted_price_per_night
+      now,                   // ?16: created_at
+      now,                   // ?17: updated_at
+      // Parameter untuk WHERE clause (harga yang diharapkan)
+      villa.price_per_night  // ?18: harga untuk validasi
     )
     .first<InsertedBooking>()
 
+  // 9. Jika inserted null, berarti WHERE condition gagal (overlap / villa nonaktif / harga berubah)
   if (!inserted) {
+    // Cek ulang untuk kasih error message yang spesifik
+    const overlapCheck = await db.prepare(`
+      SELECT COUNT(*) AS cnt FROM bookings
+      WHERE villa_id = ?
+        AND status IN ('pending', 'confirmed')
+        AND check_in < ?
+        AND check_out > ?
+    `)
+      .bind(villa.id, input.checkOut, input.checkIn)
+      .first<{ cnt: number }>()
+
+    const villaCheck = await db.prepare(`
+      SELECT is_active, price_per_night FROM villas WHERE id = ?
+    `)
+      .bind(villa.id)
+      .first<{ is_active: number; price_per_night: number }>()
+
+    if (overlapCheck && overlapCheck.cnt > 0) {
+      throw createError({
+        statusCode: 409,
+        statusMessage: 'Maaf, villa sudah dipesan pada tanggal tersebut. Silakan pilih tanggal lain.'
+      })
+    }
+
+    if (villaCheck && villaCheck.is_active !== 1) {
+      throw createError({
+        statusCode: 404,
+        statusMessage: 'Villa tidak lagi aktif. Silakan pilih villa lain.'
+      })
+    }
+
+    if (villaCheck && villaCheck.price_per_night !== villa.price_per_night) {
+      throw createError({
+        statusCode: 409,
+        statusMessage: 'Harga villa telah berubah. Silakan periksa kembali ringkasan reservasi.'
+      })
+    }
+
     throw createError({
       statusCode: 500,
       statusMessage: 'Gagal menyimpan reservasi. Silakan coba kembali.'
