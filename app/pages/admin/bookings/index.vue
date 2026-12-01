@@ -28,10 +28,14 @@ const statusOptions = [
 // ======================================
 const formatDate = (dateStr: string) => {
   if (!dateStr) return '-'
-  return new Date(dateStr).toLocaleDateString('id-ID', {
+  // ✅ PERUBAHAN POIN 3: Paksa parsing UTC agar tidak geser di timezone browser
+  // Tambahkan 'T00:00:00Z' agar JS tidak menganggapnya sebagai waktu lokal
+  const utcDateStr = `${dateStr}T00:00:00Z`
+  return new Date(utcDateStr).toLocaleDateString('id-ID', {
     day: 'numeric',
     month: 'short',
-    year: 'numeric'
+    year: 'numeric',
+    timeZone: 'UTC' // Kunci: selalu format sebagai UTC
   })
 }
 
