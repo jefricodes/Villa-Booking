@@ -11,6 +11,7 @@ export interface AvailabilityCheckResponse {
     id: number
     name: string
     capacity: number
+    timezone: string
   }
 
   stay: {
@@ -22,6 +23,7 @@ export interface AvailabilityCheckResponse {
   price: {
     perNight: number
     totalPrice: number
+    qoutedPricePerNight: number
   }
 
 }
