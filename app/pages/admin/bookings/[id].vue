@@ -12,7 +12,10 @@ import type { BookingStatus } from '#shared/types/booking'
 // ✅ PERUBAHAN PR #6: 1. STATE & COMPOSABLE
 // ======================================
 const route = useRoute()
-const { booking, isLoading, error, fetchBooking } = useAdminBookingDetail()
+// ✅ PERUBAHAN PR #7: Tambah updateStatus dan state untuk pesan sukses
+const { booking, isLoading, error, fetchBooking, updateStatus } = useAdminBookingDetail()
+const successMessage = ref<string | null>(null)
+const selectedStatus = ref<BookingStatus | null>(null)
 
 // ✅ PERUBAHAN PR #6: Ambil ID dari URL dan fetch data
 const bookingId = Number(route.params.id)
@@ -58,6 +61,31 @@ const getStatusBadgeClass = (status: BookingStatus) => {
 
 const getStatusLabel = (status: BookingStatus) => {
   return status.charAt(0).toUpperCase() + status.slice(1)
+}
+
+// ======================================
+// ✅ PERUBAHAN PR #7: Handle perubahan status
+// ======================================
+const handleStatusChange = async () => {
+  if (!selectedStatus.value || !booking.value) return
+
+  // Konfirmasi sederhana sebelum mengubah data penting
+  const isConfirmed = confirm(
+    `Apakah Anda yakin ingin mengubah status dari '${booking.value.status}' menjadi '${selectedStatus.value}'?`
+  )
+
+  if (!isConfirmed) return
+
+  successMessage.value = null
+  error.value = null
+
+  const message = await updateStatus(selectedStatus.value)
+  
+  if (message) {
+    successMessage.value = message
+    // Reset selected status ke status baru
+    selectedStatus.value = booking.value.status 
+  }
 }
 </script>
 
@@ -165,6 +193,41 @@ const getStatusLabel = (status: BookingStatus) => {
       <div class="detail-meta">
         <span>Dibuat: {{ formatDate(booking.createdAt) }}</span>
         <span>Diperbarui: {{ formatDate(booking.updatedAt) }}</span>
+      </div>
+            <!-- ✅ PERUBAHAN PR #7: Section Aksi Admin -->
+      <div class="detail-section admin-action-section">
+        <h3 class="section-title">⚙️ Aksi Admin</h3>
+        
+        <!-- Pesan Sukses -->
+        <div v-if="successMessage" class="success-message">
+          {{ successMessage }}
+        </div>
+
+        <div class="action-row">
+          <div class="action-input-group">
+            <label for="status-select" class="info-label">Ubah Status Menjadi:</label>
+            <select 
+              id="status-select" 
+              v-model="selectedStatus" 
+              class="status-select"
+              :disabled="isLoading"
+            >
+              <option value="" disabled>Pilih status baru...</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          
+          <button 
+            @click="handleStatusChange" 
+            :disabled="isLoading || !selectedStatus"
+            class="btn btn-primary"
+          >
+            {{ isLoading ? 'Menyimpan...' : 'Simpan Perubahan' }}
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -376,5 +439,62 @@ const getStatusLabel = (status: BookingStatus) => {
 .badge-completed {
   background: #d1ecf1;
   color: #0c5460;
+}
+
+/* ✅ PERUBAHAN PR #7: Style untuk Aksi Admin */
+.admin-action-section {
+  border-left: 4px solid #38765c;
+}
+
+.action-row {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.action-input-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 200px;
+}
+
+.status-select {
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 1rem;
+  background: white;
+}
+
+.btn-primary {
+  background: #183d32;
+  color: white;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #38765c;
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.success-message {
+  padding: 1rem;
+  background: #d4edda;
+  color: #155724;
+  border-radius: 6px;
+  border: 1px solid #c3e6cb;
+  margin-bottom: 1rem;
 }
 </style>

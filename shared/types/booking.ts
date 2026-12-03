@@ -51,3 +51,12 @@ export interface ApiErrorResponse {
   message: string
   fieldErrors?: Record<string, string[]>
 }
+
+// ======================================
+// ✅ PERUBAHAN PR #7: Type untuk request update status
+// ======================================
+
+// Digunakan sebagai body request saat admin mengubah status booking
+export interface BookingStatusUpdateRequest {
+  status: BookingStatus
+}
