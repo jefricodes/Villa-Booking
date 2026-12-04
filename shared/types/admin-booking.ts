@@ -22,6 +22,20 @@ export interface AdminBookingsResponse {
   data: AdminBooking[]
 }
 
+// ✅ PERUBAHAN PR #5: Filter untuk list booking
 export interface BookingFilter {
   status?: BookingStatus | 'all'
+}
+
+// ✅ PERUBAHAN PR #6: Type untuk detail booking (extends AdminBooking)
+export interface AdminBookingDetail extends AdminBooking {
+  guestEmail: string | null
+  specialRequest: string | null
+  quotedPricePerNight: number
+}
+
+// ✅ PERUBAHAN PR #6: Response untuk endpoint detail
+export interface AdminBookingDetailResponse {
+  success: true
+  data: AdminBookingDetail
 }
