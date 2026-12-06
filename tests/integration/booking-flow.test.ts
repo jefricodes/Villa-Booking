@@ -7,6 +7,7 @@ import type { H3Event } from 'h3'
 import bookingsPostHandler from '../../server/api/bookings.post'
 import bookingsPatchHandler from '../../server/api/admin/bookings/[id].patch'
 import bookingsGetHandler from '../../server/api/admin/bookings.get'
+import paymentPostHandler from '../../server/api/payment/[bookingCode].post'
 
 const EMAIL_PREFIX = 'test-flow-'
 const VILLA_ID = 1
@@ -243,6 +244,75 @@ describe('Booking Flow Integration Tests (Handler Logic)', () => {
       })
 
       expect(formatted).toBe('15 Desember 2026')
+    })
+  })
+    describe('Test 5: Simulasi Payment Flow', () => {
+    it('booking pending berubah menjadi confirmed setelah payment', async () => {
+      // 1. Create booking baru (status: pending)
+      const createEvent = createMockEvent({
+        villaId: VILLA_ID,
+        guestName: 'Test Payment',
+        guestEmail: `${EMAIL_PREFIX}payment@example.com`,
+        guestPhone: '081234567890',
+        checkIn: '2028-03-01',
+        checkOut: '2028-03-03',
+        guestCount: 2,
+        specialRequest: null,
+        quotedPricePerNight: VILLA_PRICE,
+      }, {}, {}, 'POST')
+
+      const createResult = await bookingsPostHandler(createEvent) as any
+      const bookingCode = createResult.data.bookingCode
+
+      // 2. Panggil payment handler
+      const paymentEvent = createMockEvent({}, { bookingCode }, {}, 'POST')
+      const paymentResult = await paymentPostHandler(paymentEvent) as any
+
+      // 3. Verifikasi response
+      expect(paymentResult.success).toBe(true)
+      expect(paymentResult.data.newStatus).toBe('confirmed')
+
+      // 4. Verifikasi di database
+      const dbBooking = await env.DB.prepare(
+        `SELECT status FROM bookings WHERE booking_code = ?`
+      ).bind(bookingCode).first<{ status: string }>()
+
+      expect(dbBooking?.status).toBe('confirmed')
+    })
+
+    it('payment gagal jika booking tidak ditemukan', async () => {
+      const paymentEvent = createMockEvent({}, { bookingCode: 'INVALID-CODE' }, {}, 'POST')
+      await expect(paymentPostHandler(paymentEvent)).rejects.toMatchObject({
+        statusCode: 404,
+      })
+    })
+
+    it('payment gagal jika booking sudah confirmed', async () => {
+      // Create booking
+      const createEvent = createMockEvent({
+        villaId: VILLA_ID,
+        guestName: 'Test Payment Double',
+        guestEmail: `${EMAIL_PREFIX}payment2@example.com`,
+        guestPhone: '081234567890',
+        checkIn: '2028-04-01',
+        checkOut: '2028-04-03',
+        guestCount: 2,
+        specialRequest: null,
+        quotedPricePerNight: VILLA_PRICE,
+      }, {}, {}, 'POST')
+
+      const createResult = await bookingsPostHandler(createEvent) as any
+      const bookingCode = createResult.data.bookingCode
+
+      // Bayar pertama kali (sukses)
+      const paymentEvent1 = createMockEvent({}, { bookingCode }, {}, 'POST')
+      await paymentPostHandler(paymentEvent1)
+
+      // Bayar kedua kali (harus gagal)
+      const paymentEvent2 = createMockEvent({}, { bookingCode }, {}, 'POST')
+      await expect(paymentPostHandler(paymentEvent2)).rejects.toMatchObject({
+        statusCode: 400,
+      })
     })
   })
 })

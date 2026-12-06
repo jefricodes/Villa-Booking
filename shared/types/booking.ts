@@ -65,3 +65,18 @@ export interface BookingStatusUpdateRequest {
   // status di DB masih sama dengan nilai ini.
   currentStatus: BookingStatus
 }
+
+// Response dari GET /api/payment/[bookingCode]
+export interface PaymentBookingResponse {
+  success: boolean
+  data: {
+    bookingCode: string
+    guestName: string
+    villaName: string
+    checkIn: string
+    checkOut: string
+    nights: number
+    totalPrice: number
+    status: BookingStatus
+  }
+}
