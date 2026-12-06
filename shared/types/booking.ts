@@ -1,4 +1,4 @@
-// shared/types/booking.ts
+
 
 // Status reservasi yang digunakan aplikasi.
 export type BookingStatus =
@@ -17,6 +17,7 @@ export interface BookingCreateRequest {
   checkOut: string
   guestCount: number
   specialRequest?: string | null
+  quotedPricePerNight: number
 }
 
 // Data reservasi yang dikembalikan backend setelah berhasil disimpan.
@@ -50,4 +51,17 @@ export interface ApiErrorResponse {
   success: false
   message: string
   fieldErrors?: Record<string, string[]>
+}
+
+// ======================================
+// ✅ PERUBAHAN PR #7: Type untuk request update status
+// ======================================
+
+// Digunakan sebagai body request saat admin mengubah status booking
+export interface BookingStatusUpdateRequest {
+  status: BookingStatus
+  // ✅ PERUBAHAN TUGAS 2: Status yang sedang dilihat admin di layar.
+  // Dipakai backend untuk Optimistic Locking: update hanya berhasil jika
+  // status di DB masih sama dengan nilai ini.
+  currentStatus: BookingStatus
 }

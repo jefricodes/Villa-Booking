@@ -1,18 +1,35 @@
-
+import path from 'node:path'
 import { defineConfig } from 'vitest/config'
-import { cloudflareTest } from '@cloudflare/vitest-plugin'
+import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin'
 
 export default defineConfig({
   plugins: [
-    cloudflareTest({
-      wrangler: {
-        configPath: './wrangler.jsonc',
-      },
+    cloudflareTest(async () => {
+      const migrationsPath = path.join(import.meta.dirname, 'migrations')
+      const migrations = await readD1Migrations(migrationsPath)
+
+      return {
+        wrangler: {
+          configPath: './wrangler.jsonc',
+        },
+        miniflare: {
+          bindings: {
+            TEST_MIGRATIONS: migrations,
+          },
+        },
+      }
     }),
   ],
 
   test: {
-    include: ['**/*.test.ts'],
+    include: ['tests/integration/**/*.test.ts'],
     watch: false,
+    setupFiles: ['./tests/setup/apply-migrations.ts'],
+    // ✅ PERBAIKAN: Gunakan import.meta.dirname (Vite native support)
+    // __dirname tidak didukung di configLoader: 'native'
+    alias: {
+      '~': path.resolve(import.meta.dirname, '.'),
+      '#shared': path.resolve(import.meta.dirname, 'shared'),
+    },
   },
 })

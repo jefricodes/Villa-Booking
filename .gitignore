@@ -69,3 +69,4 @@ Thumbs.db
 # Backup files
 # ============================================
 backup/worker-configuration.d.ts
+worker-configuration.d.ts
