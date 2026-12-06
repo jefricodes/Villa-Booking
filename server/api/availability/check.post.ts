@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { defineEventHandler, readBody, createError } from 'h3'
 import { getD1 } from '../../utils/d1'
 import { validateBookingDates } from '../../utils/booking-validation'
 
