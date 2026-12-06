@@ -29,16 +29,25 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // 3. ✅ PERUBAHAN PR #7: Baca body request
+  // 3. ✅ PERUBAHAN PR #7 + TUGAS 2: Baca body request (tambah currentStatus)
   const body = await readBody<BookingStatusUpdateRequest>(event)
   const newStatus = body?.status
+  const clientCurrentStatus = body?.currentStatus
 
   // Validasi input status
   const validStatuses: BookingStatus[] = ['pending', 'confirmed', 'cancelled', 'completed']
   if (!newStatus || !validStatuses.includes(newStatus)) {
     throw createError({
       statusCode: 400,
-      statusMessage: `Status tidak valid. Harus salah satu dari: ${validStatuses.join(', ')}`
+      statusMessage: `Status tujuan tidak valid. Harus salah satu dari: ${validStatuses.join(', ')}`
+    })
+  }
+
+  // ✅ PERUBAHAN TUGAS 2: currentStatus wajib dikirim (untuk Optimistic Locking)
+  if (!clientCurrentStatus || !validStatuses.includes(clientCurrentStatus)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: `Field 'currentStatus' wajib diisi dan harus status yang valid.`
     })
   }
 
@@ -55,6 +64,27 @@ export default defineEventHandler(async (event) => {
   }
 
   const currentStatus = currentBooking.status
+
+  // ✅ PERUBAHAN TUGAS 2: OPTIMISTIC LOCKING CHECK
+  // Jika status di DB sudah berubah dari yang dilihat admin, berarti ada
+  // admin lain yang mengubahnya lebih dulu. Tolak dengan 409 Conflict.
+  if (currentStatus !== clientCurrentStatus) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: `Konflik: status booking sudah berubah menjadi '${currentStatus}' oleh admin lain. Data akan diperbarui otomatis.`
+    })
+  }
+
+
+  // ✅ PERUBAHAN TUGAS 2: OPTIMISTIC LOCKING CHECK
+  // Jika status di DB sudah berubah dari yang dilihat admin, berarti ada
+  // admin lain yang mengubahnya lebih dulu. Tolak dengan 409 Conflict.
+  if (currentStatus !== clientCurrentStatus) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: `Konflik: status booking sudah berubah menjadi '${currentStatus}' oleh admin lain. Data akan diperbarui otomatis.`
+    })
+  }
 
   // 5. ✅ PERUBAHAN PR #7: Validasi Transisi (Inti Logic)
   const allowedNextStatuses = ALLOWED_TRANSITIONS[currentStatus]

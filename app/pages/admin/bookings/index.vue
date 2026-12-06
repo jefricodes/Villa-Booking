@@ -26,16 +26,29 @@ const statusOptions = [
 // ======================================
 // 2. METHODS & HELPERS
 // ======================================
-const formatDate = (dateStr: string) => {
+// ✅ PERUBAHAN TUGAS 1: Formatter untuk tanggal menginap (check-in/out)
+const formatStayDate = (dateStr: string) => {
   if (!dateStr) return '-'
-  // ✅ PERUBAHAN POIN 3: Paksa parsing UTC agar tidak geser di timezone browser
-  // Tambahkan 'T00:00:00Z' agar JS tidak menganggapnya sebagai waktu lokal
   const utcDateStr = `${dateStr}T00:00:00Z`
   return new Date(utcDateStr).toLocaleDateString('id-ID', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-    timeZone: 'UTC' // Kunci: selalu format sebagai UTC
+    timeZone: 'UTC'
+  })
+}
+
+// ✅ PERUBAHAN TUGAS 1: Formatter untuk timestamp (createdAt/updatedAt)
+// Menampilkan tanggal + jam, tetap pakai UTC agar konsisten
+const formatTimestamp = (dateStr: string) => {
+  if (!dateStr) return '-'
+  return new Date(dateStr).toLocaleString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'UTC'
   })
 }
 
@@ -121,7 +134,10 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr v-for="booking in bookings" :key="booking.id">
-            <td class="code-cell">{{ booking.bookingCode }}</td>
+            <td class="code-cell">
+              <NuxtLink :to="`/admin/bookings/${booking.id}`" class="booking-code-link">{{ booking.bookingCode }}
+              </NuxtLink>
+            </td>
             <td>
               <div class="guest-info">
                 <strong>{{ booking.guestName }}</strong>
@@ -129,8 +145,8 @@ onMounted(() => {
               </div>
             </td>
             <td>{{ booking.villaName }}</td>
-            <td>{{ formatDate(booking.checkIn) }}</td>
-            <td>{{ formatDate(booking.checkOut) }}</td>
+            <td>{{ formatStayDate(booking.checkIn) }}</td>
+            <td>{{ formatStayDate(booking.checkOut) }}</td>
             <td class="price-cell">{{ formatRupiah(booking.totalPrice) }}</td>
             <td>
               <span :class="['status-badge', getStatusBadgeClass(booking.status)]">
@@ -306,5 +322,18 @@ onMounted(() => {
 .badge-completed {
   background: #d1ecf1;
   color: #0c5460;
+}
+
+/* ✅ PERUBAHAN TUGAS 1: Style untuk link booking code */
+.booking-code-link {
+  color: #38765c;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.2s;
+}
+
+.booking-code-link:hover {
+  color: #183d32;
+  text-decoration: underline;
 }
 </style>

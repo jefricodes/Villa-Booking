@@ -7,14 +7,21 @@ import { useRoute } from 'vue-router'
 import { useAdminBookingDetail } from '~/composables/useAdminBookingDetail'
 import { formatRupiah } from '~/utils/formatRupiah'
 import type { BookingStatus } from '#shared/types/booking'
+import {ref, computed} from 'vue'
 
 // ======================================
 // ✅ PERUBAHAN PR #6: 1. STATE & COMPOSABLE
 // ======================================
 const route = useRoute()
-// ✅ PERUBAHAN PR #7: Tambah updateStatus dan state untuk pesan sukses
+
 const { booking, isLoading, error, fetchBooking, updateStatus } = useAdminBookingDetail()
 const successMessage = ref<string | null>(null)
+// ✅ PERUBAHAN TUGAS 2 FIX: State khusus untuk pesan 409 Conflict.
+// Dipisah dari error.value karena:
+// 1. fetchBooking() akan meng-clear error.value di baris pertamanya
+// 2. error.value di template dipakai untuk v-if yang menyembunyikan seluruh detail
+// Kita ingin pesan 409 tampil DI DALAM detail (section Aksi Admin), bukan menggantikan detail.
+const conflictMessage = ref<string | null>(null)
 const selectedStatus = ref<BookingStatus | null>(null)
 
 // ✅ PERUBAHAN PR #6: Ambil ID dari URL dan fetch data
@@ -37,7 +44,9 @@ onMounted(() => {
 // ======================================
 
 // ✅ PERUBAHAN PR #6: Format tanggal (sama pattern dengan index.vue)
-const formatDate = (dateStr: string) => {
+// ✅ PERUBAHAN TUGAS 1: Formatter untuk tanggal menginap (check-in/out)
+// Logic UTC dipertahankan sesuai approval senior dev di PR #5
+const formatStayDate = (dateStr: string) => {
   if (!dateStr) return '-'
   const utcDateStr = `${dateStr}T00:00:00Z`
   return new Date(utcDateStr).toLocaleDateString('id-ID', {
@@ -45,6 +54,21 @@ const formatDate = (dateStr: string) => {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC'
+  })
+}
+
+// ✅ PERUBAHAN TUGAS 3: Timestamp pakai timezone villa (WITA) agar admin
+// melihat jam yang sesuai dengan zona villa. Tanggal tidak akan bergeser
+// untuk user di luar negeri karena zona di-hardcode ke 'Asia/Makassar'.
+const formatTimestamp = (dateStr: string) => {
+  if (!dateStr) return '-'
+  return new Date(dateStr).toLocaleString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Makassar'  // ✅ Ganti dari 'UTC' ke 'Asia/Makassar'
   })
 }
 
@@ -63,9 +87,26 @@ const getStatusLabel = (status: BookingStatus) => {
   return status.charAt(0).toUpperCase() + status.slice(1)
 }
 
-// ======================================
-// ✅ PERUBAHAN PR #7: Handle perubahan status
-// ======================================
+// ✅ PERUBAHAN TUGAS 2: State machine untuk transisi status yang diizinkan
+// Key: status saat ini, Value: array status yang boleh dituju
+const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['completed', 'cancelled'],
+  cancelled: [],  // Final state
+  completed: []   // Final state
+}
+
+// ✅ PERUBAHAN TUGAS 2: Computed property untuk dropdown next status
+const availableNextStatuses = computed(() => {
+  if (!booking.value) return []
+  return ALLOWED_TRANSITIONS[booking.value.status] || []
+})
+
+// ✅ PERUBAHAN TUGAS 2: Helper untuk label status (reuse dari getStatusLabel)
+const getNextStatusLabel = (status: BookingStatus) => {
+  return status.charAt(0).toUpperCase() + status.slice(1)
+}
+
 const handleStatusChange = async () => {
   if (!selectedStatus.value || !booking.value) return
 
@@ -76,15 +117,35 @@ const handleStatusChange = async () => {
 
   if (!isConfirmed) return
 
+  // ✅ PERUBAHAN TUGAS 2: Simpan status yang sedang dilihat admin (sebelum submit)
+  const statusSeenByAdmin = booking.value.status
+
   successMessage.value = null
   error.value = null
+  // ✅ PERUBAHAN TUGAS 2 FIX: Clear pesan konflik lama sebelum aksi baru
+  conflictMessage.value = null
 
-  const message = await updateStatus(selectedStatus.value)
-  
-  if (message) {
-    successMessage.value = message
-    // Reset selected status ke status baru
-    selectedStatus.value = booking.value.status 
+  try {
+    // ✅ PERUBAHAN TUGAS 2: Kirim statusSeenByAdmin sebagai currentStatus
+    const message = await updateStatus(selectedStatus.value, statusSeenByAdmin)
+
+    if (message) {
+      successMessage.value = message
+      // Reset selected status ke status baru
+      selectedStatus.value = booking.value.status
+    }
+  } catch (err: any) {
+    // ✅ PERUBAHAN TUGAS 2 FIX: Tangani 409 Conflict dengan state terpisah
+    // Pesan 409 disimpan di conflictMessage (BUKAN error.value) karena:
+    // - fetchBooking() di bawah akan meng-clear error.value
+    // - error.value di template akan menyembunyikan seluruh detail-container
+    // Kita ingin detail tetap tampil + pesan konflik muncul di section Aksi Admin
+    if (err?.statusCode === 409) {
+      conflictMessage.value = err.statusMessage || 'Status berubah oleh admin lain.'
+      await fetchBooking(bookingId) // Ambil data terbaru dari DB
+      selectedStatus.value = null   // Reset pilihan agar admin lihat status real dulu
+    }
+    // Untuk error lain (400/404/500), error.value sudah di-set oleh composable
   }
 }
 </script>
@@ -156,11 +217,11 @@ const handleStatusChange = async () => {
           </div>
           <div class="info-row">
             <span class="info-label">Check-in</span>
-            <span class="info-value">{{ formatDate(booking.checkIn) }}</span>
+            <span class="info-value">{{ formatStayDate(booking.checkIn) }}</span>
           </div>
           <div class="info-row">
             <span class="info-label">Check-out</span>
-            <span class="info-value">{{ formatDate(booking.checkOut) }}</span>
+            <span class="info-value">{{ formatStayDate(booking.checkOut) }}</span>
           </div>
         </div>
       </div>
@@ -172,7 +233,9 @@ const handleStatusChange = async () => {
           <h3 class="section-title">💰 Informasi Pembayaran</h3>
           <div class="info-row">
             <span class="info-label">Harga per Malam</span>
-            <span class="info-value">{{ formatRupiah(booking.quotedPricePerNight) }}</span>
+            <span class="info-value">
+              {{ booking.quotedPricePerNight ? formatRupiah(booking.quotedPricePerNight) : '—' }}
+            </span>
           </div>
           <div class="info-row total-row">
             <span class="info-label">Total Harga</span>
@@ -191,13 +254,18 @@ const handleStatusChange = async () => {
 
       <!-- Info Metadata -->
       <div class="detail-meta">
-        <span>Dibuat: {{ formatDate(booking.createdAt) }}</span>
-        <span>Diperbarui: {{ formatDate(booking.updatedAt) }}</span>
+        <span>Dibuat: {{ formatTimestamp(booking.createdAt) }}</span>
+        <span>Diperbarui: {{ formatTimestamp(booking.updatedAt) }}</span>
       </div>
             <!-- ✅ PERUBAHAN PR #7: Section Aksi Admin -->
       <div class="detail-section admin-action-section">
         <h3 class="section-title">⚙️ Aksi Admin</h3>
         
+        <!-- ✅ PERUBAHAN TUGAS 2 FIX: Pesan Konflik (409) - tampil di dalam detail -->
+        <div v-if="conflictMessage" class="conflict-message">
+          {{ conflictMessage }}
+        </div>
+
         <!-- Pesan Sukses -->
         <div v-if="successMessage" class="success-message">
           {{ successMessage }}
@@ -206,17 +274,25 @@ const handleStatusChange = async () => {
         <div class="action-row">
           <div class="action-input-group">
             <label for="status-select" class="info-label">Ubah Status Menjadi:</label>
+            <!-- ✅ PERUBAHAN TUGAS 1: Tampilkan pesan jelas jika status final -->
+            <div v-if="availableNextStatuses.length === 0" class="final-status-note">
+              Status <strong>{{ getStatusLabel(booking.status) }}</strong> adalah status final dan tidak dapat diubah lagi.
+            </div>
             <select 
+              v-else
               id="status-select" 
               v-model="selectedStatus" 
               class="status-select"
               :disabled="isLoading"
             >
-              <option value="" disabled>Pilih status baru...</option>
-              <option value="pending">Pending</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="" disabled selected>Pilih status baru...</option>
+              <option 
+                v-for="status in availableNextStatuses" 
+                :key="status" 
+                :value="status"
+              >
+                {{ getNextStatusLabel(status) }}
+              </option>
             </select>
           </div>
           
@@ -496,5 +572,25 @@ const handleStatusChange = async () => {
   border-radius: 6px;
   border: 1px solid #c3e6cb;
   margin-bottom: 1rem;
+}
+
+/* ✅ PERUBAHAN TUGAS 1: Style pesan status final */
+.final-status-note {
+  padding: 0.75rem 1rem;
+  background: #f8f9fa;
+  border: 1px solid #e9eee9;
+  border-radius: 6px;
+  color: #556058;
+  font-size: 0.9rem;
+}
+/* ✅ PERUBAHAN TUGAS 2 FIX: Style untuk pesan konflik 409 */
+.conflict-message {
+  padding: 1rem;
+  background: #fff3cd;
+  color: #856404;
+  border-radius: 6px;
+  border: 1px solid #ffeaa7;
+  margin-bottom: 1rem;
+  font-weight: 500;
 }
 </style>

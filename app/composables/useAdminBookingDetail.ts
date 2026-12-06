@@ -26,7 +26,8 @@ export function useAdminBookingDetail() {
     }
   }
 
-  const updateStatus = async (newStatus: BookingStatus) => {
+  // ✅ PERUBAHAN TUGAS 2: Terima currentStatus (status yang dilihat admin)
+  const updateStatus = async (newStatus: BookingStatus, currentStatus: BookingStatus) => {
     isLoading.value = true
     error.value = null
     successMessage.value = null
@@ -36,16 +37,20 @@ export function useAdminBookingDetail() {
         `/api/admin/bookings/${booking.value?.id}`,
         {
           method: 'PATCH',
-          body: { status: newStatus }
+          // ✅ PERUBAHAN TUGAS 2: Kirim currentStatus untuk Optimistic Locking
+          body: { status: newStatus, currentStatus }
         }
       )
 
-      if (booking.value) {
-        booking.value.status = newStatus
-      }
+      // ✅ PERBAIKAN BUG: Refresh seluruh data dari server setelah sukses update.
+      // Ini memastikan updatedAt dan field lain selalu sinkron dengan database.
+      // Pesan sukses disimpan di variabel lokal dulu, karena fetchBooking() di bawah
+      // akan me-reset successMessage.value di baris pertamanya.
+      const message = response.message
+      await fetchBooking(booking.value!.id)
+      successMessage.value = message
 
-      successMessage.value = response.message
-      return response.message
+      return message
     } catch (err: unknown) {
       console.error('Failed to update booking status:', err)
       if (err && typeof err === 'object' && 'statusMessage' in err) {
@@ -53,7 +58,10 @@ export function useAdminBookingDetail() {
       } else {
         error.value = 'Gagal mengubah status booking.'
       }
-      return null
+      // ✅ PERUBAHAN TUGAS 2: Re-throw agar component bisa tangani 409 (auto-refresh)
+      // error.value tetap diisi sebagai fallback pesan, tapi component yang
+      // memutuskan apakah perlu refresh (hanya untuk 409).
+      throw err
     } finally {
       isLoading.value = false
     }

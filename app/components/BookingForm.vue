@@ -22,16 +22,24 @@ const route = useRoute()
 // 1. STATE & INITIALIZATION
 // ======================================
 
-const getTodayString = () => {
+// ✅ PERUBAHAN TUGAS 3: Ganti getTodayString dengan getTodayInVillaTimezone
+// agar form booking pakai timezone villa (WITA), bukan timezone laptop user.
+// samain aturan tanggal di form dan API
+// pakai timezone villa". Hardcode 'Asia/Makassar' karena semua villa di Bali.
+// Jika nanti ada villa di zona waktu lain, bisa di-upgrade untuk baca
+// villa.timezone dari API (perlu update endpoint + type Villa).
+const getTodayInVillaTimezone = (): string => {
   const now = new Date()
-  const localDate = new Date(
-    now.getTime() - now.getTimezoneOffset() * 60_000
-  )
-
-  return localDate.toISOString().split('T')[0]!
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'Asia/Makassar'
+  })
+  return formatter.format(now)
 }
 
-const today = ref(getTodayString())
+const today = computed (() => getTodayInVillaTimezone())
 
 const form = ref({
   villaId: Number(route.query.villa) || props.villas[0]?.id || 0,
@@ -94,15 +102,18 @@ const numberOfNights = computed(() => {
   return diff > 0 ? diff / (1000 * 60 * 60 * 24) : 0
 })
 
+// ✅ PERUBAHAN TUGAS 3: minCheckOut pakai UTC agar konsisten dengan
+// numberOfNights dan formatBookingDate. Tanpa 'Z', Date() akan pakai
+// timezone lokal browser yang bisa menyebabkan pergeseran tanggal.
 const minCheckOut = computed(() => {
   if (!form.value.checkIn) return today.value
 
-  const nextDay = new Date(`${form.value.checkIn}T00:00:00`)
-  nextDay.setDate(nextDay.getDate() + 1)
+  const nextDay = new Date(`${form.value.checkIn}T00:00:00Z`)  // Tambah Z
+  nextDay.setUTCDate(nextDay.getUTCDate() + 1)  // Pakai UTC methods
 
-  const year = nextDay.getFullYear()
-  const month = String(nextDay.getMonth() + 1).padStart(2, '0')
-  const day = String(nextDay.getDate()).padStart(2, '0')
+  const year = nextDay.getUTCFullYear()
+  const month = String(nextDay.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(nextDay.getUTCDate()).padStart(2, '0')
 
   return `${year}-${month}-${day}`
 })
@@ -361,7 +372,7 @@ const confirmBooking = async () => {
       checkOut: form.value.checkOut,
       guestCount: form.value.guestCount,
       specialRequest: form.value.specialRequest.trim() || null,
-      quotedPricePerNight: serverQuote.value?.price.qoutedPricePerNight ?? 0
+      quotedPricePerNight: serverQuote.value.price.quotedPricePerNight
     }
 
     const response = await createBooking(payload)
@@ -428,8 +439,9 @@ function getApiErrorMessage(
 // 9. INITIALIZATION
 // ======================================
 
+// ✅ PERUBAHAN TUGAS 3: Hapus assignment today di onMounted karena today
 onMounted(() => {
-  today.value = getTodayString()
+  // today sudah computed, tidak perlu di-set manual
 })
 
 </script>

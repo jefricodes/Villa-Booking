@@ -23,7 +23,11 @@ export interface AvailabilityCheckResponse {
   price: {
     perNight: number
     totalPrice: number
-    qoutedPricePerNight: number
+    // ✅ PERBAIKAN BUG: ejaan disamakan dengan response server
+    // ('quotedPricePerNight'). Sebelumnya 'qoutedPricePerNight' (typo)
+    // yang membuat type tidak cocok dengan data runtime, sehingga
+    // consumer membaca undefined.
+    quotedPricePerNight: number
   }
 
 }

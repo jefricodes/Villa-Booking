@@ -5,7 +5,6 @@ import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin'
 export default defineConfig({
   plugins: [
     cloudflareTest(async () => {
-      // ✅ PERUBAHAN: Pakai import.meta.dirname (Vite native support)
       const migrationsPath = path.join(import.meta.dirname, 'migrations')
       const migrations = await readD1Migrations(migrationsPath)
 
@@ -23,8 +22,14 @@ export default defineConfig({
   ],
 
   test: {
-    include: ['**/*.test.ts'],
+    include: ['tests/integration/**/*.test.ts'],
     watch: false,
     setupFiles: ['./tests/setup/apply-migrations.ts'],
+    // ✅ PERBAIKAN: Gunakan import.meta.dirname (Vite native support)
+    // __dirname tidak didukung di configLoader: 'native'
+    alias: {
+      '~': path.resolve(import.meta.dirname, '.'),
+      '#shared': path.resolve(import.meta.dirname, 'shared'),
+    },
   },
 })

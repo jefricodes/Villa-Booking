@@ -60,4 +60,8 @@ export interface ApiErrorResponse {
 // Digunakan sebagai body request saat admin mengubah status booking
 export interface BookingStatusUpdateRequest {
   status: BookingStatus
+  // ✅ PERUBAHAN TUGAS 2: Status yang sedang dilihat admin di layar.
+  // Dipakai backend untuk Optimistic Locking: update hanya berhasil jika
+  // status di DB masih sama dengan nilai ini.
+  currentStatus: BookingStatus
 }
