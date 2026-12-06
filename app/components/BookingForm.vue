@@ -5,10 +5,7 @@ import { useRoute } from '#app'
 
 import type { Villa } from '~/types/villa'
 import type { AvailabilityCheckResponse } from '#shared/types/availability'
-import type {
-  BookingCreateRequest,
-  BookingCreateResponse
-} from '#shared/types/booking'
+import type { BookingCreateRequest } from '#shared/types/booking'
 
 import { formatRupiah } from '~/utils/formatRupiah'
 
@@ -67,7 +64,6 @@ const availabilityMessage = ref('')
 
 const serverQuote = ref<AvailabilityCheckResponse | null>(null)
 
-const bookingResult = ref<BookingCreateResponse['data'] | null>(null)
 
 const bookingError = ref('')
 
@@ -159,7 +155,6 @@ watch(
 
     // Hapus pesan error booking lama ketika data berubah.
     bookingError.value = ''
-    bookingResult.value = null
   }
 )
 
@@ -280,7 +275,6 @@ const handleSubmit = async () => {
   isPreviewVisible.value = false
   serverQuote.value = null
   bookingError.value = ''
-  bookingResult.value = null
 
   if (!validateForm()) return
   if (!selectedVilla.value) return
@@ -360,7 +354,7 @@ const confirmBooking = async () => {
 
   isCreatingBooking.value = true
   bookingError.value = ''
-  bookingResult.value = null
+
 
   try {
     const payload: BookingCreateRequest = {
@@ -377,10 +371,8 @@ const confirmBooking = async () => {
 
     const response = await createBooking(payload)
 
-    bookingResult.value = response.data
-
-    // Preview tidak lagi diperlukan setelah booking tersimpan.
-    isPreviewVisible.value = false
+  // ✅ PERUBAHAN TUGAS 5: Redirect ke halaman payment setelah booking berhasil.
+  await navigateTo(`/payment/${response.data.bookingCode}`)
 
   } catch (error: unknown) {
     console.error('Create booking error:', error)
@@ -464,24 +456,11 @@ onMounted(() => {
         <p>Saat ini belum ada unit villa yang dapat dipesan. Silakan kembali lagi nanti.</p>
       </div>
 
-      <!-- ✅ STATE 2: SUCCESS (pakai komponen) -->
-      <div v-if="bookingResult" class="booking-success-wrapper" aria-live="polite">
-        <BookingConfirmation :booking="bookingResult" />
 
-        <!-- Tombol navigasi = tanggung jawab parent (bukan komponen) -->
-        <div class="success-actions">
-          <NuxtLink to="/#villas" class="success-btn success-btn-primary">
-            ← Lihat Villa Lain
-          </NuxtLink>
-          <NuxtLink to="/" class="success-btn success-btn-outline">
-            Kembali ke Beranda
-          </NuxtLink>
-        </div>
-      </div>
 
       <!-- ✅ STATE 3: FORM (v-if mandiri) -->
       <form
-        v-if="villas.length > 0 && !bookingResult && !isPreviewVisible"
+        v-if="villas.length > 0 && !isPreviewVisible"
         class="booking-form"
         novalidate
         @submit.prevent="handleSubmit"
@@ -679,7 +658,7 @@ onMounted(() => {
 
       <!-- ✅ STATE 4: PREVIEW (v-if mandiri) -->
       <div
-        v-if="villas.length > 0 && !bookingResult && isPreviewVisible && selectedVilla"
+        v-if="villas.length > 0 && isPreviewVisible && selectedVilla"
         class="preview-card"
         aria-live="polite"
       >
@@ -734,64 +713,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-
-/* ✅ PERBAIKAN: wrapper success (komponen + tombol) */
-.booking-success-wrapper { margin-top: 10px; }
-
-.success-actions { display: flex; gap: 12px; margin-top: 18px; }
-.success-btn {
-  flex: 1; padding: 14px; border-radius: 9px; text-align: center;
-  text-decoration: none; font-size: 13px; font-weight: 600; transition: all 0.2s ease;
-}
-.success-btn-primary { background: #183d32; color: white; }
-.success-btn-primary:hover { background: #0f2820; transform: translateY(-1px); }
-.success-btn-outline { background: transparent; color: #183d32; border: 2px solid #183d32; }
-.success-btn-outline:hover { background: #183d32; color: white; }
-
-@media (max-width: 600px) {
-  .success-actions { flex-direction: column; }
-}
-
-/* Actions */
-.success-actions {
-  display: flex;
-  gap: 12px;
-}
-
-.success-btn {
-  flex: 1;
-  padding: 14px;
-  border-radius: 9px;
-  text-align: center;
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 600;
-  transition: all 0.2s ease;
-}
-
-.success-btn-primary { background: #183d32; color: white; }
-.success-btn-primary:hover { background: #0f2820; transform: translateY(-1px); }
-
-.success-btn-outline {
-  background: transparent;
-  color: #183d32;
-  border: 2px solid #183d32;
-}
-.success-btn-outline:hover { background: #183d32; color: white; }
-
-@media (max-width: 600px) {
-  .booking-success { padding: 28px 20px; }
-  .booking-code-box { flex-direction: column; align-items: stretch; }
-  .copy-button { width: 100%; }
-  .success-grid { grid-template-columns: 1fr; }
-  .success-actions { flex-direction: column; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .booking-success { animation: none; }
-  .success-icon circle,
-  .success-icon path { animation: none; stroke-dashoffset: 0; }
-}
 
 .preview-actions {
   margin-top: 25px;
