@@ -10,7 +10,7 @@ export function getD1(event: H3Event): D1Database {
   if (!env?.DB) {
     throw createError ({
         statusCode: 500,
-        statusMessage: 'Database D1 (DB) tidak ditemukamn di cloudflare context'
+        statusMessage: 'Database D1 (DB) tidak ditemukan di Cloudflare context.'
     })
   }
 

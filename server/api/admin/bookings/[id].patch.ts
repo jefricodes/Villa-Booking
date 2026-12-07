@@ -75,17 +75,6 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-
-  // ✅ PERUBAHAN TUGAS 2: OPTIMISTIC LOCKING CHECK
-  // Jika status di DB sudah berubah dari yang dilihat admin, berarti ada
-  // admin lain yang mengubahnya lebih dulu. Tolak dengan 409 Conflict.
-  if (currentStatus !== clientCurrentStatus) {
-    throw createError({
-      statusCode: 409,
-      statusMessage: `Konflik: status booking sudah berubah menjadi '${currentStatus}' oleh admin lain. Data akan diperbarui otomatis.`
-    })
-  }
-
   // 5. ✅ PERUBAHAN PR #7: Validasi Transisi (Inti Logic)
   const allowedNextStatuses = ALLOWED_TRANSITIONS[currentStatus]
 

@@ -27,14 +27,20 @@ export function useAdminBookingDetail() {
   }
 
   // ✅ PERUBAHAN TUGAS 2: Terima currentStatus (status yang dilihat admin)
-  const updateStatus = async (newStatus: BookingStatus, currentStatus: BookingStatus) => {
+  // ID dikirim eksplisit agar URL tidak bergantung pada state booking yang
+  // bisa saja belum termuat (null) saat fungsi dipanggil.
+  const updateStatus = async (
+    id: number,
+    newStatus: BookingStatus,
+    currentStatus: BookingStatus
+  ) => {
     isLoading.value = true
     error.value = null
     successMessage.value = null
 
     try {
       const response = await $fetch<{ success: true; message: string }>(
-        `/api/admin/bookings/${booking.value?.id}`,
+        `/api/admin/bookings/${id}`,
         {
           method: 'PATCH',
           // ✅ PERUBAHAN TUGAS 2: Kirim currentStatus untuk Optimistic Locking
@@ -47,7 +53,7 @@ export function useAdminBookingDetail() {
       // Pesan sukses disimpan di variabel lokal dulu, karena fetchBooking() di bawah
       // akan me-reset successMessage.value di baris pertamanya.
       const message = response.message
-      await fetchBooking(booking.value!.id)
+      await fetchBooking(id)
       successMessage.value = message
 
       return message

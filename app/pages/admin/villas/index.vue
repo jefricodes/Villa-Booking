@@ -3,13 +3,9 @@ import { formatRupiah } from '~/utils/formatRupiah'
 import { useAdminVillas } from '~/composables/useAdminVillas'
 
 definePageMeta({
-  middleware: async () => {
-    try {
-      await $fetch('/api/admin/me')
-    } catch {
-      return navigateTo('/admin/login')
-    }
-  },
+  // Gunakan middleware bersama: useRequestFetch() meneruskan cookie
+  // saat middleware dijalankan di server (SSR). $fetch biasa tidak.
+  middleware: 'admin-auth',
 })
 
 const { villas, pending, error, updateVilla } = useAdminVillas()
