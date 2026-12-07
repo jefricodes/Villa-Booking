@@ -35,7 +35,7 @@ const handleSimulatePayment = async () => {
     })
 
     // Jika sukses, redirect ke halaman sukses
-    navigateTo(`/payment/success?code=${bookingCode}`)
+    await navigateTo(`/payment/success?code=${bookingCode}`)
 
   } catch (err: any) {
     console.error('Payment simulation error:', err)

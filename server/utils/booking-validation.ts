@@ -3,13 +3,19 @@ import { z } from 'zod'
 export function getTodayInTimezone (timezone: string): string {
   const now = new Date ()
 
-  const formatter = new Intl.DateTimeFormat('en-CA', {
+  // Pakai formatToParts agar hasil selalu YYYY-MM-DD terlepas dari
+  // bagaimana locale en-CA memformat tanggal di runtime tertentu.
+  const parts = new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
     timeZone: timezone
-  })
-  return formatter.format(now)
+  }).formatToParts(now)
+
+  const getPart = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((part) => part.type === type)?.value ?? ''
+
+  return `${getPart('year')}-${getPart('month')}-${getPart('day')}`
 }
 
 export function validateBookingDates (

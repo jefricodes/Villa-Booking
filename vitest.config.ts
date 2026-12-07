@@ -22,7 +22,13 @@ export default defineConfig({
   ],
 
   test: {
-    include: ['tests/integration/**/*.test.ts'],
+    // Jalankan baik test integrasi maupun unit test utilitas server.
+    // Sebelumnya hanya folder tests/integration yang dipakai, sehingga
+    // server/utils/*.test.ts tidak pernah dieksekusi oleh `npm test`.
+    include: [
+      'tests/integration/**/*.test.ts',
+      'server/utils/**/*.test.ts',
+    ],
     watch: false,
     setupFiles: ['./tests/setup/apply-migrations.ts'],
     // ✅ PERBAIKAN: Gunakan import.meta.dirname (Vite native support)

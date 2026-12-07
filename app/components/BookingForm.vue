@@ -241,8 +241,9 @@ const validateForm = (): boolean => {
       `Jumlah tamu harus antara 1 sampai ${maxGuests.value} orang.`
   }
 
-  if (form.value.guestName.trim().length < 3) {
-    newErrors.guestName = 'Nama harus memiliki minimal 3 karakter.'
+  // Samakan dengan backend (bookingCreateSchema: min 2 karakter).
+  if (form.value.guestName.trim().length < 2) {
+    newErrors.guestName = 'Nama harus memiliki minimal 2 karakter.'
   }
 
   const phone = form.value.guestPhone.replace(/[\s()-]/g, '')
@@ -318,7 +319,10 @@ const handleSubmit = async () => {
     isPreviewVisible.value = true
 
   } catch (error: unknown) {
-    if (error instanceof Error && error.name === 'AbortError') {
+    // ofetch membungkus AbortError ke dalam FetchError, jadi cek juga
+    // properti `cause`-nya. Jika dibatalkan karena user mengubah tanggal,
+    // jangan tampilkan pesan error palsu.
+    if (isAbortError(error)) {
       return
     }
     console.error('Booking availability error:', error)
@@ -400,6 +404,28 @@ const confirmBooking = async () => {
 // ======================================
 // 8. API ERROR HELPER
 // ======================================
+
+function isAbortError(error: unknown): boolean {
+  if (error instanceof DOMException && error.name === 'AbortError') {
+    return true
+  }
+
+  if (error && typeof error === 'object') {
+    const e = error as {
+      name?: string
+      message?: string
+      cause?: { name?: string }
+    }
+
+    return (
+      e.name === 'AbortError' ||
+      e.cause?.name === 'AbortError' ||
+      String(e.message ?? '').includes('signal is aborted')
+    )
+  }
+
+  return false
+}
 
 function getApiErrorMessage(
   error: unknown,
@@ -552,7 +578,7 @@ onMounted(() => {
             id="guestName"
             v-model.trim="form.guestName"
             type="text"
-            minlength="3"
+            minlength="2"
             maxlength="100"
             placeholder="Masukkan nama lengkap"
             autocomplete="name"

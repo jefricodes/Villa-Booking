@@ -127,7 +127,7 @@ const handleStatusChange = async () => {
 
   try {
     // ✅ PERUBAHAN TUGAS 2: Kirim statusSeenByAdmin sebagai currentStatus
-    const message = await updateStatus(selectedStatus.value, statusSeenByAdmin)
+    const message = await updateStatus(bookingId, selectedStatus.value, statusSeenByAdmin)
 
     if (message) {
       successMessage.value = message
