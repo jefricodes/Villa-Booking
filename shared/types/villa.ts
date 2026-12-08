@@ -15,4 +15,6 @@ export interface Villa {
   imageUrl: string
   gallery: string[]
   amenities: string[]
+  // [PERBAIKAN AGEN DASHBOARD VILLA] opsional agar kode lama tetap kompatibel
+  timezone?: string
 }

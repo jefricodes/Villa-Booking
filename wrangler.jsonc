@@ -13,6 +13,18 @@
       "migrations_dir": "migrations"
     }
   ],
+  
+  "r2_buckets": [
+    {
+      "binding": "R2_BUCKET",
+      "bucket_name": "villa-booking-image"
+    }
+  ],
+
+  "vars": {
+    "R2_PUBLIC_URL": "https://pub-cf05127c85b54ae1b386e1202dc09db1.r2.dev"
+  },
+
   "previews": {
     "d1_databases": [
       {

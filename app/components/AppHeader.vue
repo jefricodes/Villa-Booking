@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import Booking from '~/pages/booking.vue';
+// [PERBAIKAN AGEN] hapus import mati yang menyertakan halaman booking ke bundle header
 
 const isMenuOpen = ref(false)
 

@@ -6,15 +6,22 @@ import { z } from 'zod'
 // 1. FORMAT URL GAMBAR
 // ======================================
 
-const imageUrlSchema = z
-.url('URL gambar tidak valid.')
-.trim()
-.refine(
-    (value) => 
-        value.startsWith('https://') ||
-        value.startsWith('http://'),
-        'Gambar harus menggunakan HTTP atau HTTPS.'
-)
+// [PERBAIKAN AGEN] Terima juga path proxy R2 (`/api/villa-image/...`)
+// agar hasil upload admin bisa dikirim lewat POST/PUT villa, bukan hanya PATCH.
+const imageUrlSchema = z.union([
+  z.url('URL gambar tidak valid.')
+    .trim()
+    .refine(
+      (value) => value.startsWith('https://') || value.startsWith('http://'),
+      'Gambar harus menggunakan HTTP atau HTTPS.'
+    ),
+  z.string()
+    .trim()
+    .regex(
+      /^\/api\/villa-image\/villas\/[a-zA-Z0-9_\-]+\.(jpg|jpeg|png|webp)$/i,
+      'Path proxy R2 tidak valid.'
+    )
+])
 
 
 // ======================================
@@ -44,7 +51,7 @@ const villaFields = {
   pricePerNight: z
     .number()
     .int('Harga harus berupa angka bulat.')
-    .min(0, 'Harga tidak boleh negatif.')
+    .min(100000, 'Harga per malam minimal Rp100.000.') // [PERBAIKAN AGEN] samakan dengan PATCH admin & UI
     .max(1000000000, 'Harga terlalu besar.'),
 
 

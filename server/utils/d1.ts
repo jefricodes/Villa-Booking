@@ -1,5 +1,7 @@
 /// <reference path="../../worker-configuration.d.ts" />
 
+// [PERBAIKAN AGEN] import eksplisit (tidak bergantung pada auto-import Nitro)
+import { createError } from 'h3'
 import type { H3Event } from 'h3'
 
 export function getD1(event: H3Event): D1Database {

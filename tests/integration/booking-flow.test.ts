@@ -38,6 +38,10 @@ function createMockEvent(
   // Set headers di request (untuk getCookie)
   req.headers = {
     'content-type': 'application/json',
+    // [PERBAIKAN AGEN] requireSameOrigin() kini dipakai endpoint admin,
+    // jadi mock harus menyertakan Origin & Host yang sama.
+    origin: 'http://localhost',
+    host: 'localhost',
     cookie: Object.keys(cookies).length > 0 
       ? Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join('; ')
       : '',

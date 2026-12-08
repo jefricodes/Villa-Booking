@@ -1,7 +1,9 @@
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRoute } from '#app'
+// [PERBAIKAN AGEN] helper tanggal bersama server & frontend
+import { getTodayInTimezone, DEFAULT_VILLA_TIMEZONE } from '#shared/utils/date'
 
 import type { Villa } from '~/types/villa'
 import type { AvailabilityCheckResponse } from '#shared/types/availability'
@@ -19,24 +21,9 @@ const route = useRoute()
 // 1. STATE & INITIALIZATION
 // ======================================
 
-// ✅ PERUBAHAN TUGAS 3: Ganti getTodayString dengan getTodayInVillaTimezone
-// agar form booking pakai timezone villa (WITA), bukan timezone laptop user.
-// samain aturan tanggal di form dan API
-// pakai timezone villa". Hardcode 'Asia/Makassar' karena semua villa di Bali.
-// Jika nanti ada villa di zona waktu lain, bisa di-upgrade untuk baca
-// villa.timezone dari API (perlu update endpoint + type Villa).
-const getTodayInVillaTimezone = (): string => {
-  const now = new Date()
-  const formatter = new Intl.DateTimeFormat('en-CA', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: 'Asia/Makassar'
-  })
-  return formatter.format(now)
-}
-
-const today = computed (() => getTodayInVillaTimezone())
+// [PERBAIKAN AGEN] Pakai helper bersama dengan server agar aturan tanggal
+// identik di form dan API (formatToParts, bukan Intl 'en-CA' yang bisa beda).
+const today = computed(() => getTodayInTimezone(DEFAULT_VILLA_TIMEZONE))
 
 const form = ref({
   villaId: Number(route.query.villa) || props.villas[0]?.id || 0,
@@ -142,11 +129,13 @@ watch(
     form.value.guestCount
   ],
   () => {
-    // Batalkan request yang lagi berjalan
+    // [PERBAIKAN AGEN PRODUKSI] Batalkan request lama tanpa meng-null ref.
+    // Jika ref di-null, guard `finally` di handleSubmit tidak cocok lagi dan
+    // isSubmitting tetap true → form booking macet permanen.
     if (availabilityControler.value) {
       availabilityControler.value.abort()
-      availabilityControler.value = null
     }
+    isSubmitting.value = false
 
     isPreviewVisible.value = false
     serverQuote.value = null
@@ -284,12 +273,15 @@ const handleSubmit = async () => {
   availabilityStatus.value = 'idle'
   availabilityMessage.value = ''
 
-  try {
-    if (availabilityControler.value) {
-      availabilityControler.value.abort()
-    }
-    availabilityControler.value = new AbortController()
+  // [PERBAIKAN AGEN] Simpan controller lokal untuk cegah request lama
+  // menimpa state loading milik request baru.
+  if (availabilityControler.value) {
+    availabilityControler.value.abort()
+  }
+  const activeController = new AbortController()
+  availabilityControler.value = activeController
 
+  try {
     const response = await $fetch<AvailabilityCheckResponse>(
       '/api/availability/check',
       {
@@ -300,7 +292,7 @@ const handleSubmit = async () => {
           checkOut: form.value.checkOut
         },
         // Kirim signal agar di abort
-        signal: availabilityControler.value.signal
+        signal: activeController.signal
       }
     )
 
@@ -333,7 +325,10 @@ const handleSubmit = async () => {
       'Gagal memeriksa ketersediaan. Periksa koneksi dan coba kembali.'
     )
   } finally {
-    isSubmitting.value = false
+    // [PERBAIKAN AGEN] Hanya request terakhir yang boleh mematikan loading
+    if (availabilityControler.value === activeController) {
+      isSubmitting.value = false
+    }
   }
 }
 
@@ -457,10 +452,7 @@ function getApiErrorMessage(
 // 9. INITIALIZATION
 // ======================================
 
-// ✅ PERUBAHAN TUGAS 3: Hapus assignment today di onMounted karena today
-onMounted(() => {
-  // today sudah computed, tidak perlu di-set manual
-})
+// [PERBAIKAN AGEN] onMounted kosong dihapus (today sudah computed reaktif).
 
 </script>
 

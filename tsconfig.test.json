@@ -1,7 +1,9 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": ["node", "@cloudflare/vitest/globals"],
+    // [PERBAIKAN AGEN] package yang terpasang adalah @cloudflare/vitest-plugin,
+    // bukan @cloudflare/vitest. Path lama menyebabkan TS2688.
+    "types": ["node", "@cloudflare/vitest-plugin/types"],
     "moduleResolution": "bundler"
   },
   "include": ["tests/**/*.ts", "vitest.config.ts"]

@@ -25,18 +25,36 @@ const villa = computed(() => villaResponse.value?.data)
 
 const activeImage = ref('')
 
-// ✅ PERBAIKAN 3: Optional chaining (?.) untuk mencegah error jika gallery undefined
+// Gambar utama selalu image_url (hasil upload R2), diikuti gallery tanpa duplikat.
+// Ini memastikan foto terbaru yang di-upload admin selalu tampil sebagai gambar utama.
 const galleryImages = computed(() => {
   if (!villa.value) return []
-  const gallery = villa.value.gallery
-  return gallery && gallery.length > 0 ? gallery : [villa.value.imageUrl]
+
+  const images: string[] = []
+
+  // 1. image_url sebagai gambar utama (paling depan)
+  if (villa.value.imageUrl) {
+    images.push(villa.value.imageUrl)
+  }
+
+  // 2. Tambahkan foto gallery yang belum ada (hindari duplikat)
+  const gallery = villa.value.gallery ?? []
+  for (const g of gallery) {
+    if (!images.includes(g)) {
+      images.push(g)
+    }
+  }
+
+  return images
 })
 
 // Inisialisasi gambar aktif saat data gallery tersedia
+// [PERBAIKAN AGEN] Saat pindah villa (route param berubah tanpa remount),
+// activeImage masih berisi URL villa lama. Reset bila tidak lagi ada di galeri.
 watch(
   galleryImages,
   (images) => {
-    if (images.length > 0 && !activeImage.value) {
+    if (images.length > 0 && !images.includes(activeImage.value)) {
       activeImage.value = images[0] ?? ''
     }
   },

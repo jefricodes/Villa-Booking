@@ -7,6 +7,26 @@ export type BookingStatus =
   | 'cancelled'
   | 'completed'
 
+// [PERBAIKAN AGEN] Satu sumber kebenaran state machine status booking.
+// Dipakai baik oleh UI admin maupun server agar tidak bisa drift.
+export const VALID_BOOKING_STATUSES: readonly BookingStatus[] = [
+  'pending',
+  'confirmed',
+  'cancelled',
+  'completed'
+]
+
+export const ALLOWED_STATUS_TRANSITIONS: Record<BookingStatus, readonly BookingStatus[]> = {
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['completed', 'cancelled'],
+  cancelled: [],
+  completed: []
+}
+
+export function isValidBookingStatus(value: unknown): value is BookingStatus {
+  return typeof value === 'string' && VALID_BOOKING_STATUSES.includes(value as BookingStatus)
+}
+
 // Data yang dikirim frontend ketika pengunjung membuat reservasi.
 export interface BookingCreateRequest {
   villaId: number

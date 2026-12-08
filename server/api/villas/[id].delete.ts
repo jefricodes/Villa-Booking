@@ -16,10 +16,15 @@ import { requireAdmin } from '../../utils/admin-session-auth'
 
 import { requireSameOrigin } from '../../utils/admin-security'
 
+// [PERBAIKAN AGEN] cleanup objek R2 saat villa dihapus
+import { deleteR2ObjectByUrl } from '../../utils/r2'
+
 
 interface VillaIdentity {
   id: number
   name: string
+  image_url: string
+  gallery_json: string
 }
 
 
@@ -45,7 +50,7 @@ await requireAdmin(event)
   // 4. Memastikan villa tersedia
   const villa = await db.prepare(`
 
-    SELECT id, name
+    SELECT id, name, image_url, gallery_json
 
     FROM villas
 
@@ -190,6 +195,27 @@ await requireAdmin(event)
 
   }
 
+
+  // [PERBAIKAN AGEN] Hapus objek R2 milik villa ini (best-effort).
+  try {
+    await deleteR2ObjectByUrl(event, villa.image_url)
+
+    let gallery: string[] = []
+    try {
+      const parsed: unknown = JSON.parse(villa.gallery_json || '[]')
+      if (Array.isArray(parsed)) {
+        gallery = parsed.filter((item): item is string => typeof item === 'string')
+      }
+    } catch {
+      gallery = []
+    }
+
+    for (const url of gallery) {
+      await deleteR2ObjectByUrl(event, url)
+    }
+  } catch (cleanupError) {
+    console.error('[PERBAIKAN AGEN] Gagal cleanup R2 saat hapus villa:', cleanupError)
+  }
 
   // 7. Response
   return {

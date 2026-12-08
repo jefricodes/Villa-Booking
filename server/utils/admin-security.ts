@@ -31,8 +31,16 @@ export function requireSameOrigin(event: H3Event): void {
   // Ambil URL request menggunakan fungsi resmi H3.
   const applicationUrl = getRequestURL(event)
 
-  // Bandingkan origin request dengan origin aplikasi.
-  if (originUrl.origin !== applicationUrl.origin) {
+  // [PERBAIKAN AGEN PRODUKSI] Bandingkan protokol + hostname, bukan `origin`
+  // utuh. Di `wrangler dev`/preview port bukan 80/443, Origin membawa port
+  // (http://localhost:8787) sedangkan getRequestURL dari Nitro Cloudflare
+  // hanya hostname (http://localhost) → sebelumnya semua mutasi admin 403.
+  if (
+    originUrl.hostname !== applicationUrl.hostname ||
+    originUrl.protocol !== applicationUrl.protocol ||
+    // Jika aplikasi punya port eksplisit, port harus sama persis.
+    (applicationUrl.port && originUrl.port !== applicationUrl.port)
+  ) {
     throw createError({
       statusCode: 403,
       statusMessage: 'Permintaan berasal dari origin yang tidak diizinkan.',

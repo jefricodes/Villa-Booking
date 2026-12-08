@@ -1,84 +1,121 @@
-import type { AdminBookingDetail } from '#shared/types/admin-booking'
+import type {
+  AdminBookingDetail,
+  AdminBookingDetailResponse,
+  AdminBookingDeleteResponse,
+  AdminBookingMutationResponse,
+  AdminBookingUpdateRequest
+} from '#shared/types/admin-booking'
 import type { BookingStatus } from '#shared/types/booking'
+
+/**
+ * [PERBAIKAN AGEN] Composable detail booking:
+ * - [BARU] isFetching & isSaving dipisah (dulu satu isLoading sehingga
+ *   seluruh detail hilang saat admin menyimpan perubahan);
+ * - [BARU] updateBooking untuk mengubah seluruh data, updateStatus tetap dipertahankan
+ *   sebagai wrapper agar kode lama tidak rusak;
+ * - [BARU] deleteBooking.
+ */
+function getApiMessage(err: unknown, fallback: string): string {
+  if (!err || typeof err !== 'object') return fallback
+  const e = err as {
+    data?: { statusMessage?: string; message?: string }
+    statusMessage?: string
+    message?: string
+  }
+  return e.data?.statusMessage ?? e.data?.message ?? e.statusMessage ?? e.message ?? fallback
+}
 
 export function useAdminBookingDetail() {
   const booking = ref<AdminBookingDetail | null>(null)
-  const isLoading = ref(false)
+  const isFetching = ref(false)
+  const isSaving = ref(false)
   const error = ref<string | null>(null)
   const successMessage = ref<string | null>(null)
 
   const fetchBooking = async (id: number) => {
-    isLoading.value = true
+    isFetching.value = true
     error.value = null
     successMessage.value = null
     booking.value = null
 
     try {
-      const response = await $fetch<{ success: true; data: AdminBookingDetail }>(
+      const response = await $fetch<AdminBookingDetailResponse>(
         `/api/admin/bookings/${id}`
       )
       booking.value = response.data
     } catch (err: unknown) {
-      console.error('Failed to fetch booking detail:', err)
-      error.value = 'Gagal memuat detail booking. Silakan refresh halaman.'
+      error.value = getApiMessage(err, 'Gagal memuat detail booking. Silakan refresh halaman.')
+      throw err
     } finally {
-      isLoading.value = false
+      isFetching.value = false
     }
   }
 
-  // ✅ PERUBAHAN TUGAS 2: Terima currentStatus (status yang dilihat admin)
-  // ID dikirim eksplisit agar URL tidak bergantung pada state booking yang
-  // bisa saja belum termuat (null) saat fungsi dipanggil.
+  const updateBooking = async (id: number, payload: AdminBookingUpdateRequest) => {
+    isSaving.value = true
+    error.value = null
+    successMessage.value = null
+
+    try {
+      const response = await $fetch<AdminBookingMutationResponse>(
+        `/api/admin/bookings/${id}`,
+        { method: 'PATCH', body: payload }
+      )
+
+      // [PERBAIKAN AGEN PRODUKSI] Refetch gagal tidak boleh dilaporkan sebagai
+      // gagal simpan (data sudah ter-commit). Biarkan admin refresh manual.
+      try {
+        await fetchBooking(id)
+      } catch {
+        // sudah tersimpan; abaikan kegagalan refresh
+      }
+      successMessage.value = response.message
+      return response
+    } catch (err: unknown) {
+      error.value = getApiMessage(err, 'Gagal menyimpan perubahan booking.')
+      throw err
+    } finally {
+      isSaving.value = false
+    }
+  }
+
+  /** Wrapper kompatibel dengan halaman lama (ubah status saja). */
   const updateStatus = async (
     id: number,
     newStatus: BookingStatus,
     currentStatus: BookingStatus
   ) => {
-    isLoading.value = true
+    const response = await updateBooking(id, { status: newStatus, currentStatus })
+    return response.message
+  }
+
+  const deleteBooking = async (id: number, force = false) => {
+    isSaving.value = true
     error.value = null
-    successMessage.value = null
 
     try {
-      const response = await $fetch<{ success: true; message: string }>(
-        `/api/admin/bookings/${id}`,
-        {
-          method: 'PATCH',
-          // ✅ PERUBAHAN TUGAS 2: Kirim currentStatus untuk Optimistic Locking
-          body: { status: newStatus, currentStatus }
-        }
+      const response = await $fetch<AdminBookingDeleteResponse>(
+        `/api/admin/bookings/${id}${force ? '?force=1' : ''}`,
+        { method: 'DELETE' }
       )
-
-      // ✅ PERBAIKAN BUG: Refresh seluruh data dari server setelah sukses update.
-      // Ini memastikan updatedAt dan field lain selalu sinkron dengan database.
-      // Pesan sukses disimpan di variabel lokal dulu, karena fetchBooking() di bawah
-      // akan me-reset successMessage.value di baris pertamanya.
-      const message = response.message
-      await fetchBooking(id)
-      successMessage.value = message
-
-      return message
+      return response
     } catch (err: unknown) {
-      console.error('Failed to update booking status:', err)
-      if (err && typeof err === 'object' && 'statusMessage' in err) {
-        error.value = (err as any).statusMessage || 'Gagal mengubah status booking.'
-      } else {
-        error.value = 'Gagal mengubah status booking.'
-      }
-      // ✅ PERUBAHAN TUGAS 2: Re-throw agar component bisa tangani 409 (auto-refresh)
-      // error.value tetap diisi sebagai fallback pesan, tapi component yang
-      // memutuskan apakah perlu refresh (hanya untuk 409).
+      error.value = getApiMessage(err, 'Gagal menghapus booking.')
       throw err
     } finally {
-      isLoading.value = false
+      isSaving.value = false
     }
   }
 
   return {
     booking,
-    isLoading,
+    isFetching,
+    isSaving,
     error,
     successMessage,
     fetchBooking,
-    updateStatus
+    updateBooking,
+    updateStatus,
+    deleteBooking
   }
 }

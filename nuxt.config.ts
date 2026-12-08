@@ -7,7 +7,12 @@ export default defineNuxtConfig({
 
   image: {
     provider: 'ipx',
-    domains: ['images.unsplash.com'],
+    // [PERBAIKAN AGEN] Domain R2 didaftarkan agar <NuxtImg> bisa dipakai
+    // untuk URL publik R2 (proxy internal tetap dipakai sebagai URL kanonik).
+    domains: [
+      'images.unsplash.com',
+      'pub-cf05127c85b54ae1b386e1202dc09db1.r2.dev'
+    ],
     presets: {
       thumbnail: { modifiers: { width: 400, height: 300, fit: 'cover' } },
       card:      { modifiers: { width: 600, height: 400, fit: 'cover' } },

@@ -1,6 +1,7 @@
 -- Migration number: 0004 	 2026-11-27T12:23:23.927Z
 -- Tabel akun administrator
-CREATE TABLE admin_users (
+-- [PERBAIKAN AGEN] IF NOT EXISTS membuat migrasi idempoten (0005 adalah repair).
+CREATE TABLE IF NOT EXISTS admin_users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
 
     email TEXT NOT NULL COLLATE NOCASE UNIQUE,
@@ -25,7 +26,7 @@ CREATE TABLE admin_users (
 );
 
 -- Tabel session administrator
-CREATE TABLE admin_sessions (
+CREATE TABLE IF NOT EXISTS admin_sessions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
 
     admin_id INTEGER NOT NULL,
@@ -44,9 +45,9 @@ CREATE TABLE admin_sessions (
 );
 
 -- Mempercepat pencarian session berdasarkan admin
-CREATE INDEX idx_admin_sessions_admin_id
+CREATE INDEX IF NOT EXISTS idx_admin_sessions_admin_id
 ON admin_sessions(admin_id);
 
 -- Mempercepat pemeriksaan masa berlaku session
-CREATE INDEX idx_admin_sessions_expires_at
+CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires_at
 ON admin_sessions(expires_at);

@@ -3,6 +3,8 @@ import { getD1 } from '../../../utils/d1'
 import { requireAdmin } from '../../../utils/admin-session-auth'
 import type { AdminBookingDetail } from '#shared/types/admin-booking'
 import type { BookingStatus } from '#shared/types/booking'
+// [PERBAIKAN AGEN PRODUKSI] parsing ID ketat (tolak "1e2", "1.5", spasi)
+import { parseBookingId } from '../../../utils/admin-booking-validation'
 
 // ✅ PERUBAHAN PR #6: Interface untuk row database (termasuk field detail)
 interface BookingDetailRow {
@@ -30,17 +32,8 @@ export default defineEventHandler(async (event) => {
 
   const db = getD1(event)
 
-  // 2. ✅ PERUBAHAN PR #6: Ambil ID dari URL (dynamic route)
-  const idParam = getRouterParam(event, 'id')
-
-  // 3. ✅ PERUBAHAN PR #6: Validasi ID harus angka
-  const id = Number(idParam)
-  if (!idParam || isNaN(id) || id <= 0) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'ID booking tidak valid. Harus berupa angka positif.'
-    })
-  }
+  // 2. [PERBAIKAN AGEN PRODUKSI] Ambil & validasi ID secara ketat
+  const id = parseBookingId(getRouterParam(event, 'id'))
 
   // 4. ✅ PERUBAHAN PR #6: Query dengan JOIN + semua field detail
   const row = await db.prepare(`
