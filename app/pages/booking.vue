@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import type { VillasApiResponse } from '#shared/types/villa-api'
-const {data: villasResponse} = await useFetch<VillasApiResponse>(
-  '/api/villas', {key: 'public-villas'}
-)
-const villas = computed(() => villasResponse.value?.data ?? [])
+// [PERBAIKAN AGEN] Pakai composable yang sama dengan beranda agar key
+// useFetch tidak bentrok ('public-villas') dan default konsisten.
+const { villas } = useVillas()
 useHead({
   title: 'Booking | VillaStay',
   meta: [

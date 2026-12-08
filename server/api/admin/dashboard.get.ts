@@ -1,5 +1,6 @@
 
-import { defineEventHandler } from 'h3'
+// [PERBAIKAN AGEN] import eksplisit createError (sebelumnya mengandalkan auto-import)
+import { createError, defineEventHandler } from 'h3'
 
 import { getD1 } from '../../utils/d1'
 import { requireAdmin } from '../../utils/admin-session-auth'

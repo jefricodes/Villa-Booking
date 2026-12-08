@@ -1,70 +1,99 @@
 import type {
-  AdminBooking,
   AdminBookingsResponse,
+  AdminBookingCreateRequest,
+  AdminBookingDeleteResponse,
+  AdminBookingDetail,
   BookingFilter
 } from '#shared/types/admin-booking'
 
-export function useAdminBookings() {
-  const bookings = ref<AdminBooking[]>([])
-  const isLoading = ref(false)
-  const error = ref<string | null>(null)
-  // ✅ PERUBAHAN TUGAS 3: AbortController untuk cegah race condition di filter.
-  // Setiap kali fetchBaru dipanggil, controller lama di-abort agar response
-  // lama tidak menimpa data terbaru (sesuai arahan senior dev).
-  let abortController: AbortController | null = null
+/**
+ * [PERBAIKAN AGEN] Composable list booking admin:
+ * - pakai useFetch + key/query reaktif (SSR mendapat cookie via useRequestFetch,
+ *   tidak lagi fetch setelah hydration saja);
+ * - filter/q/page mengubah query secara reaktif;
+ * - [BARU] createBooking & deleteBooking untuk CRUD admin.
+ */
+export function useAdminBookings(
+  filter: Ref<BookingFilter> = ref<BookingFilter>({ status: 'all' })
+) {
 
-  const fetchBookings = async (filter?: BookingFilter) => {
-    // ✅ PERUBAHAN TUGAS 3: Batalkan request sebelumnya (jika ada)
-    // agar response lama tidak menimpa data terbaru
-    if (abortController) {
-      abortController.abort()
+  const query = computed(() => ({
+    ...(filter.value.status && filter.value.status !== 'all'
+      ? { status: filter.value.status }
+      : {}),
+    ...(filter.value.q ? { q: filter.value.q } : {}),
+    page: filter.value.page ?? 1,
+    limit: filter.value.limit ?? 20
+  }))
+
+  const {
+    data: response,
+    pending,
+    error,
+    refresh
+  } = useFetch<AdminBookingsResponse>('/api/admin/bookings', {
+    key: 'admin-bookings',
+    query,
+    default: () => ({
+      success: true as const,
+      count: 0,
+      total: 0,
+      page: 1,
+      limit: 20,
+      data: []
+    })
+  })
+
+  const bookings = computed(() => response.value?.data ?? [])
+  const total = computed(() => response.value?.total ?? 0)
+  const page = computed(() => response.value?.page ?? filter.value.page ?? 1)
+  const limit = computed(() => response.value?.limit ?? filter.value.limit ?? 20)
+  const errorMessage = computed(() =>
+    error.value ? 'Gagal memuat data booking. Silakan refresh halaman.' : null
+  )
+
+  /** Kompatibel dengan pemanggil lama: fetchBookings({ status }) */
+  const fetchBookings = async (next?: BookingFilter) => {
+    if (next) {
+      filter.value = { ...filter.value, ...next }
+    } else {
+      await refresh()
     }
-    // Buat controller baru untuk request ini
-    abortController = new AbortController()
+  }
 
-    isLoading.value = true
-    error.value = null
+  const createBooking = async (payload: AdminBookingCreateRequest) => {
+    const result = await $fetch<{
+      success: true
+      message: string
+      data: AdminBookingDetail
+    }>('/api/admin/bookings', {
+      method: 'POST',
+      body: payload
+    })
+    await refresh()
+    return result
+  }
 
-    try {
-      const url = filter?.status && filter.status !== 'all'
-        ? `/api/admin/bookings?status=${filter.status}`
-        : '/api/admin/bookings'
-
-      // ✅ PERUBAHAN TUGAS 3: Pass signal dari AbortController ke $fetch
-      // Agar request bisa dibatalkan dari luar
-      const response = await $fetch<AdminBookingsResponse>(url, {
-        signal: abortController.signal
-      })
-      bookings.value = response.data
-    } catch (err: unknown) {
-      // ✅ PERUBAHAN TUGAS 3 FIX: Bedakan AbortError dengan error sungguhan
-      // ofetch (Nuxt) membungkus AbortError menjadi FetchError dengan property
-      // 'cause' yang berisi AbortError asli. Kita cek kedua kemungkinan:
-      // 1. DOMException langsung (native fetch)
-      // 2. FetchError dari ofetch yang cause-nya AbortError
-      const isAbortError = 
-        (err instanceof DOMException && err.name === 'AbortError') ||
-        (err && typeof err === 'object' && 'cause' in err && 
-         (err as any).cause?.name === 'AbortError') ||
-        (err && typeof err === 'object' && 'message' in err && 
-         String((err as any).message).includes('signal is aborted'))
-
-      if (isAbortError) {
-        console.log('Fetch dibatalkan oleh request baru')
-        return // Keluar tanpa set error
-      }
-
-      console.error('Failed to fetch bookings:', err)
-      error.value = 'Gagal memuat data booking. Silakan refresh halaman.'
-    } finally {
-      isLoading.value = false
-    }
+  const deleteBooking = async (id: number, force = false) => {
+    const result = await $fetch<AdminBookingDeleteResponse>(
+      `/api/admin/bookings/${id}${force ? '?force=1' : ''}`,
+      { method: 'DELETE' }
+    )
+    await refresh()
+    return result
   }
 
   return {
     bookings,
-    isLoading,
-    error,
-    fetchBookings
+    isLoading: pending,
+    error: errorMessage,
+    filter,
+    total,
+    page,
+    limit,
+    fetchBookings,
+    refresh,
+    createBooking,
+    deleteBooking
   }
 }

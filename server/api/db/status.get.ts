@@ -1,5 +1,5 @@
 
-import { connect } from 'cloudflare:sockets'
+// [PERBAIKAN AGEN] hapus import mati `cloudflare:sockets` (tidak dipakai)
 import { getD1 } from '../../utils/d1'
 
 

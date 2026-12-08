@@ -33,8 +33,10 @@ export default defineConfig({
     setupFiles: ['./tests/setup/apply-migrations.ts'],
     // ✅ PERBAIKAN: Gunakan import.meta.dirname (Vite native support)
     // __dirname tidak didukung di configLoader: 'native'
+    // [PERBAIKAN AGEN] Nuxt 4 memetakan `~` ke folder app/, `~~` ke root.
     alias: {
-      '~': path.resolve(import.meta.dirname, '.'),
+      '~': path.resolve(import.meta.dirname, 'app'),
+      '~~': path.resolve(import.meta.dirname, '.'),
       '#shared': path.resolve(import.meta.dirname, 'shared'),
     },
   },
