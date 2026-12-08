@@ -7,6 +7,8 @@ import { deleteR2ObjectByUrl, getR2KeyFromUrl, normalizeR2Key } from '../../../u
 // [PERBAIKAN AGEN] kembalikan kontrak AdminVilla (camelCase), bukan row DB mentah
 import { mapVillaRow, VILLA_SELECT_COLUMNS, type VillaRow } from '../../../utils/villa-mapper'
 import type { AdminVilla } from '#shared/types/admin-villa'
+// [PERBAIKAN AGEN] validasi timezone IANA agar tidak menyimpan nilai yang membuat Intl error.
+import { isValidTimeZone } from '#shared/utils/date'
 
 /**
  * [PERBAIKAN AGEN DASHBOARD VILLA] PATCH admin sekarang menerima seluruh field
@@ -109,9 +111,9 @@ export default defineEventHandler(async (event) => {
   if (body.isActive !== undefined && body.isActive !== 0 && body.isActive !== 1) {
     throw createError({ statusCode: 400, statusMessage: 'Status harus 0 (nonaktif) atau 1 (aktif).' })
   }
-  // [PERBAIKAN AGEN DASHBOARD VILLA] validasi timezone IANA sederhana
-  if (body.timezone !== undefined && !isText(body.timezone, 3, 64)) {
-    throw createError({ statusCode: 400, statusMessage: 'Timezone tidak valid.' })
+  // [PERBAIKAN AGEN DASHBOARD VILLA] validasi timezone IANA yang benar-benar dikenali runtime
+  if (body.timezone !== undefined && !isValidTimeZone(body.timezone)) {
+    throw createError({ statusCode: 400, statusMessage: 'Timezone tidak valid (gunakan nama IANA, mis. Asia/Makassar).' })
   }
   if (
     body.amenities !== undefined &&

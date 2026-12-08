@@ -1,9 +1,13 @@
 
 // [PERBAIKAN AGEN] hapus import mati `cloudflare:sockets` (tidak dipakai)
 import { getD1 } from '../../utils/d1'
+// [PERBAIKAN AGEN] endpoint diagnostik ini membocorkan jumlah data; batasi ke dev.
+import { requireDevelopmentOnly } from '../../utils/development-only'
 
 
 export default defineEventHandler(async (event) => {
+
+  requireDevelopmentOnly()
 
   // Mengambil D1 binding
   const db = getD1(event)

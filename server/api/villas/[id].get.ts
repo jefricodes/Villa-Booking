@@ -55,6 +55,7 @@ export default defineEventHandler(async (event) => {
 
   const {
     isActive,
+    timezone,
     ...publicVilla
   } = villa
 

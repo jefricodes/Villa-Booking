@@ -309,4 +309,27 @@ const handleSimulatePayment = async () => {
   text-decoration: none;
   border-radius: 6px;
 }
+
+/* [PERBAIKAN AGEN] Responsif: baris detail bisa meluap di layar kecil
+   karena nama villa/tamu panjang dan layout space-between. */
+@media (max-width: 600px) {
+  .payment-page { padding: 24px 12px; }
+  .payment-card { padding: 20px 16px; }
+  .payment-header h1 { font-size: 20px; }
+
+  .detail-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .detail-row .value {
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .total-row { align-items: stretch; }
+  .total-price { font-size: 18px !important; }
+  .btn-pay { font-size: 14px; padding: 14px; }
+}
 </style>
