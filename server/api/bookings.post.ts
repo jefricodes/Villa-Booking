@@ -1,6 +1,14 @@
 import { createError, defineEventHandler, readBody } from 'h3'
 import { bookingCreateSchema, calculateNights, validateBookingDates } from '../utils/booking-validation'
 import { getD1 } from '../utils/d1'
+// [PERBAIKAN AGEN] rate limit endpoint publik
+import { enforceRateLimit } from '../utils/public-rate-limit'
+
+import {
+  sendTelegramNotification,
+  runInBackground,
+  escapeTelegramHtml
+} from '../utils/telegram'
 
 interface VillaRow {
   id: number
@@ -34,6 +42,9 @@ export default defineEventHandler(async (event) => {
 
   const input = parsed.data
   const db = getD1(event)
+
+  // [PERBAIKAN AGEN] Batasi spam pembuatan booking: 10 / 10 menit / IP.
+  await enforceRateLimit(event, db, 'booking', 10, 600)
 
   // 2. Ambil data villa dari D1.
   const villa = await db.prepare(`
@@ -83,9 +94,12 @@ export default defineEventHandler(async (event) => {
   const totalPrice = villa.price_per_night * nights
 
   // 7. Buat kode reservasi unik.
+  // [PERBAIKAN AGEN] Kode booking dipakai sebagai satu-satunya "kunci" pada
+  // halaman pembayaran publik (tanpa login), jadi entropi dinaikkan dari
+  // 12 → 20 karakter hex (48 → 80 bit) agar tidak mudah ditebak/enumerasi.
   const bookingCode = `VILLA-${crypto.randomUUID()
     .replaceAll('-', '')
-    .slice(0, 12)
+    .slice(0, 20)
     .toUpperCase()}`
 
   const now = new Date().toISOString()
@@ -201,7 +215,33 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // 10. Kembalikan data reservasi.
+  // 10. ✅ KIRIM NOTIFIKASI TELEGRAM (di background, tidak blocking response)
+  // [PERBAIKAN AGEN] Semua nilai dinamis di-escape karena parse_mode HTML.
+  const telegramMessage = `
+🆕 <b>BOOKING BARU DIBUAT</b>
+
+📋 <b>Kode Booking:</b> ${escapeTelegramHtml(bookingCode)}
+🏠 <b>Villa:</b> ${escapeTelegramHtml(villa.name)}
+👤 <b>Nama Tamu:</b> ${escapeTelegramHtml(input.guestName)}
+📞 <b>Telepon:</b> ${escapeTelegramHtml(input.guestPhone)}
+📧 <b>Email:</b> ${escapeTelegramHtml(input.guestEmail || '-')}
+
+📅 <b>Check-in:</b> ${escapeTelegramHtml(input.checkIn)}
+📅 <b>Check-out:</b> ${escapeTelegramHtml(input.checkOut)}
+🌙 <b>Jumlah Malam:</b> ${nights}
+👥 <b>Jumlah Tamu:</b> ${input.guestCount} orang
+
+💰 <b>Total Harga:</b> Rp ${totalPrice.toLocaleString('id-ID')}
+
+${input.specialRequest ? `<b>📝 Permintaan Khusus:</b>\n${escapeTelegramHtml(input.specialRequest)}` : ''}
+
+⏰ <b>Waktu Booking:</b> ${escapeTelegramHtml(new Date(now).toLocaleString('id-ID', { timeZone: 'Asia/Makassar' }))}
+  `.trim()
+
+  // [PERBAIKAN AGEN] waitUntil agar request tetap hidup sampai notifikasi selesai.
+  runInBackground(event, sendTelegramNotification(event, telegramMessage))
+
+  // 11. Kembalikan data reservasi.
   return {
     success: true,
     message: 'Reservasi berhasil dibuat.',

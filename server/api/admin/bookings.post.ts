@@ -85,7 +85,8 @@ export default defineEventHandler(async (event) => {
   // statement (sebelumnya SELECT lalu INSERT → race condition saat dua admin
   // membuat booking bersamaan pada tanggal yang sama).
   const skipOverlap = input.allowOverlap || !['pending', 'confirmed'].includes(status) ? 1 : 0
-  const bookingCode = `VILLA-${crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase()}`
+  // [PERBAIKAN AGEN] Samakan entropi kode booking (80 bit) dengan endpoint publik.
+  const bookingCode = `VILLA-${crypto.randomUUID().replaceAll('-', '').slice(0, 20).toUpperCase()}`
   const now = new Date().toISOString()
 
   const inserted = await db.prepare(`

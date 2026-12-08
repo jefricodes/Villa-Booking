@@ -1,6 +1,8 @@
 import { getD1 } from '../../../utils/d1'
 import { requireAdmin } from '../../../utils/admin-session-auth'
 import { createError, getRouterParam } from 'h3'
+// [PERBAIKAN AGEN] parsing ID villa ketat (tolak "1e2", "1.5", spasi)
+import { parseVillaId } from '../../../utils/parse-villa-id'
 import {
   mapVillaRow,
   VILLA_SELECT_COLUMNS,
@@ -13,15 +15,9 @@ export default defineEventHandler(async (event) => {
   // 1. Session check (wajib untuk semua endpoint admin)
   await requireAdmin(event)
 
-  // 2. Ambil ID villa dari URL parameter
-  const villaId = Number(getRouterParam(event, 'id'))
-
-  if (!Number.isInteger(villaId) || villaId < 1) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'ID villa tidak valid.'
-    })
-  }
+  // 2. Ambil & validasi ID villa dari URL parameter
+  // [PERBAIKAN AGEN] pakai parser ketat bersama
+  const villaId = parseVillaId(getRouterParam(event, 'id'))
 
   const db = getD1(event)
 

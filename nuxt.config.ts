@@ -1,6 +1,7 @@
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-24',
-  devtools: { enabled: true },
+  // [PERBAIKAN AGEN] Devtools tidak boleh aktif di build produksi.
+  devtools: { enabled: process.env.NODE_ENV !== 'production' },
   css: ['~/assets/css/main.css'],
   modules: ['@nuxt/image'],
   typescript: { strict: true, typeCheck: false },
@@ -24,7 +25,20 @@ export default defineNuxtConfig({
   //Jangan prerender route admin
   routeRules: {
     '/admin/**': { ssr: true },
-    '/api/admin/**': { cors: true }
+
+    // [PERBAIKAN AGEN] Security headers dasar untuk semua route.
+    // (CSP ketat belum ditambahkan karena Nuxt menyuntik inline script;
+    // perlu nonce/hash sebelum CSP diaktifkan.)
+    '/**': {
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'SAMEORIGIN',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+        'X-XSS-Protection': '0',
+        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains'
+      }
+    }
   },
 
   nitro: {

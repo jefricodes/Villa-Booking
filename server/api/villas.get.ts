@@ -17,9 +17,11 @@ export default defineEventHandler(async (event) => {
   `).all<VillaRow>()
 
   // Mapping aman via mapper (tidak ada JSON.parse mentah yang bisa crash)
+  // [PERBAIKAN AGEN] `timezone` adalah detail operasional internal; jangan
+  // bocorkan ke API publik (hanya isActive & timezone yang dibuang).
   const data: Villa[] = result.results
     .map(mapVillaRow)
-    .map(({ isActive, ...publicVilla }) => publicVilla)
+    .map(({ isActive, timezone, ...publicVilla }) => publicVilla)
 
   return {
     success: true,

@@ -59,6 +59,7 @@ export default defineEventHandler(async (event) => {
   // kepada pengunjung publik
   const {
     isActive,
+    timezone,
     ...publicVilla
   } = villa
 

@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { defineEventHandler, readBody, createError } from 'h3'
 import { getD1 } from '../../utils/d1'
 import { validateBookingDates } from '../../utils/booking-validation'
+// [PERBAIKAN AGEN] rate limit endpoint publik
+import { enforceRateLimit } from '../../utils/public-rate-limit'
 
 // ======================================
 // 1. VALIDASI TANGGAL (Format YYYY-MM-DD)
@@ -57,6 +59,9 @@ export default defineEventHandler(async (event) => {
   // ✅ PENTING: Destructure di sini agar bisa dipakai di seluruh fungsi
   const { villaId, checkIn, checkOut } = parsed.data
   const db = getD1(event)
+
+  // [PERBAIKAN AGEN] Cegah scraping/enumerasi berlebihan: 60 / menit / IP.
+  await enforceRateLimit(event, db, 'availability', 60, 60)
 
   // ==================================
   // 5. MENCARI VILLA
