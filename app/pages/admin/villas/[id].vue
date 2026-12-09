@@ -616,13 +616,13 @@ const handleDeleteVilla = async () => {
 
 <style scoped>
 .admin-page {
-  padding: 40px 32px;
-  background: #f5f6f0;
   min-height: 100vh;
+  padding: clamp(24px, 4vw, 40px) var(--gutter, 24px);
+  background: var(--color-background, #faf6ef);
 }
 
 .admin-container {
-  max-width: 900px;
+  max-width: 960px;
   margin: 0 auto;
 }
 
@@ -630,67 +630,127 @@ const handleDeleteVilla = async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 28px;
 }
 
 .page-header h1 {
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: 28px;
-  margin: 0;
+  margin: 0 0 8px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(28px, 4vw, 34px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .btn-back {
-  color: #38765c;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 13px;
+  color: var(--color-primary, #1b3a31);
+  background: var(--color-surface, #fffdf9);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-pill, 999px);
   text-decoration: none;
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 600;
-  transition: color 0.2s;
+  transition: background var(--duration, 0.28s) var(--ease, ease),
+    border-color var(--duration, 0.28s) var(--ease, ease);
 }
 
 .btn-back:hover {
-  color: #183d32;
+  background: var(--color-sage, #edf1e9);
+  border-color: var(--color-primary, #1b3a31);
 }
 
-/* [PERBAIKAN AGEN DASHBOARD VILLA] Aksi header & form edit */
 .header-actions {
   display: flex;
-  gap: 10px;
   flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 18px;
+  background: var(--color-primary, #1b3a31);
+  color: #fff;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill, 999px);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--duration, 0.28s) var(--ease, ease),
+    transform var(--duration, 0.28s) var(--ease, ease);
+}
+
+.btn-upload:hover:not(:disabled) {
+  background: var(--color-primary-deep, #122820);
+  transform: translateY(-1px);
+}
+
+.btn-upload:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .btn-delete {
-  padding: 12px 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 18px;
   background: #fff0f0;
-  color: #a52d2d;
+  color: var(--color-danger, #a8322a);
   border: 1px solid #f0cccc;
-  border-radius: 7px;
-  font-size: 14px;
+  border-radius: var(--radius-pill, 999px);
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition: background var(--duration, 0.28s) var(--ease, ease);
 }
 
-.btn-delete:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-delete:hover:not(:disabled) {
+  background: #fbe3e3;
+}
 
-.edit-villa-section { border-left: 4px solid #a17d54; }
+.btn-delete:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ---------- Form edit villa ---------- */
+
+.edit-villa-section {
+  border-left: 4px solid var(--color-secondary, #c8a97e);
+}
 
 .edit-villa-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
-.full-width-edit { grid-column: 1 / -1; }
+.full-width-edit {
+  grid-column: 1 / -1;
+}
 
 .form-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .form-group label {
-  color: #183d32;
-  font-size: 12px;
+  color: var(--color-primary, #1b3a31);
+  font-size: 12.5px;
   font-weight: 600;
 }
 
@@ -698,38 +758,57 @@ const handleDeleteVilla = async () => {
 .form-group textarea,
 .form-group select {
   width: 100%;
-  padding: 10px;
-  border: 1px solid #dfe7df;
-  border-radius: 6px;
-  font-size: 13px;
-  background: #fbfcfa;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #dfe0d5;
+  border-radius: 10px;
+  font-size: 13.5px;
+  background: #fffefb;
   outline: none;
+  transition: border-color var(--duration, 0.28s) var(--ease, ease),
+    box-shadow var(--duration, 0.28s) var(--ease, ease);
+}
+
+.form-group textarea {
+  min-height: 84px;
+  resize: vertical;
 }
 
 .form-group input:focus,
 .form-group textarea:focus,
-.form-group select:focus { border-color: #38765c; }
-
-.edit-villa-section .upload-actions { margin-top: 18px; }
-
-@media (max-width: 600px) {
-  .edit-villa-grid { grid-template-columns: 1fr; }
+.form-group select:focus {
+  border-color: #6f8f7e;
+  box-shadow: 0 0 0 3px rgba(27, 58, 49, 0.12);
 }
 
-/* Loading & Error States */
-.loading-state, .error-state {
+.edit-villa-section .upload-actions {
+  margin-top: 18px;
+}
+
+/* ---------- Loading & error ---------- */
+
+.loading-state,
+.error-state {
+  padding: 56px 24px;
   text-align: center;
-  padding: 60px 20px;
-  background: white;
-  border-radius: 12px;
+  background: var(--color-surface, #fffdf9);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-md, 18px);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(31, 43, 37, 0.05));
+}
+
+.loading-state p {
+  margin: 14px 0 0;
+  color: var(--color-muted, #6b766f);
+  font-size: 14px;
 }
 
 .spinner {
   display: inline-block;
   width: 32px;
   height: 32px;
-  border: 3px solid #e4eae3;
-  border-top-color: #38765c;
+  border: 3px solid rgba(27, 58, 49, 0.16);
+  border-top-color: var(--color-primary, #1b3a31);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -739,43 +818,48 @@ const handleDeleteVilla = async () => {
 }
 
 .error-state p {
-  color: #a52d2d;
+  margin: 0;
+  color: var(--color-danger, #a8322a);
   font-size: 14px;
 }
 
-/* Detail Sections */
+/* ---------- Detail sections ---------- */
+
 .villa-details {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 18px;
 }
 
 .detail-section {
-  background: white;
-  padding: 24px;
-  border-radius: 12px;
-  border: 1px solid #e9eee9;
+  padding: clamp(18px, 3vw, 24px);
+  background: var(--color-surface, #fffdf9);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-md, 18px);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(31, 43, 37, 0.05));
 }
 
 .detail-section h2 {
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: 18px;
-  margin: 0 0 16px 0;
+  margin: 0 0 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #e9eee9;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 19px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--color-line, #e5e5da);
 }
 
 .detail-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .detail-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+  min-width: 0;
 }
 
 .detail-item.full-width {
@@ -783,99 +867,115 @@ const handleDeleteVilla = async () => {
 }
 
 .detail-item .label {
-  color: #89918b;
-  font-size: 12px;
-  font-weight: 600;
+  color: var(--color-muted, #6b766f);
+  font-size: 10.5px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.08em;
 }
 
 .detail-item .value {
-  color: #26352c;
+  color: var(--color-text, #1f2b25);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .detail-item .value.active {
-  color: #31855a;
+  color: #226b45;
   font-weight: 700;
 }
 
 .detail-item .value.inactive {
-  color: #a52d2d;
+  color: var(--color-danger, #a8322a);
   font-weight: 700;
 }
 
 .description-text {
-  color: #556058;
-  font-size: 14px;
-  line-height: 1.7;
   margin: 0;
+  color: var(--color-muted, #6b766f);
+  font-size: 14px;
+  line-height: 1.75;
 }
 
-/* Image Preview (existing) */
+/* ---------- Images ---------- */
+
 .image-preview {
   margin-bottom: 12px;
-  border-radius: 8px;
   overflow: hidden;
-  border: 1px solid #e9eee9;
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: 12px;
+  background: var(--color-sage, #edf1e9);
 }
 
 .image-preview img {
+  display: block;
   width: 100%;
   height: auto;
-  display: block;
-  max-height: 400px;
+  max-height: 420px;
   object-fit: cover;
 }
 
 .image-url {
-  color: #89918b;
-  font-size: 12px;
-  word-break: break-all;
   margin: 0;
+  color: var(--color-muted, #6b766f);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  word-break: break-all;
 }
 
-/* Gallery */
+/* ---------- Gallery ---------- */
+
 .gallery-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
 .gallery-item {
-  position: relative; /* [PERBAIKAN AGEN] anchor untuk tombol aksi */
-  border-radius: 8px;
+  position: relative;
   overflow: hidden;
-  border: 1px solid #e9eee9;
-  aspect-ratio: 4/3;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: 12px;
+  background: var(--color-sage, #edf1e9);
 }
 
 .gallery-item img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
+  transition: transform 0.5s var(--ease, ease);
 }
 
-/* [PERBAIKAN AGEN] Tombol aksi pada tiap foto galeri */
+.gallery-item:hover img {
+  transform: scale(1.04);
+}
+
 .gallery-actions {
   position: absolute;
   inset: auto 0 0 0;
   display: flex;
   justify-content: flex-end;
   gap: 6px;
-  padding: 6px;
+  padding: 8px;
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.55));
 }
 
 .gallery-actions button {
   border: none;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 8px;
   padding: 4px 7px;
   cursor: pointer;
   font-size: 12px;
+  line-height: 1.4;
+  transition: background var(--duration, 0.28s) var(--ease, ease);
+}
+
+.gallery-actions button:hover {
+  background: #fff;
 }
 
 .gallery-controls {
@@ -887,7 +987,8 @@ const handleDeleteVilla = async () => {
   align-self: flex-start;
 }
 
-/* Amenities */
+/* ---------- Amenities ---------- */
+
 .amenities-list {
   list-style: none;
   padding: 0;
@@ -898,20 +999,19 @@ const handleDeleteVilla = async () => {
 }
 
 .amenities-list li {
-  background: #f5f7f3;
-  color: #26352c;
   padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 13px;
-  border: 1px solid #e4eae3;
+  background: var(--color-sage, #edf1e9);
+  color: var(--color-text, #1f2b25);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-pill, 999px);
+  font-size: 12.5px;
 }
 
-/* ====================================== */
-/* UPLOAD SECTION */
-/* ====================================== */
+/* ---------- Upload ---------- */
+
 .upload-section {
-  border: 2px dashed #cbd8cd;
-  background: #fafcf9;
+  border: 1.5px dashed var(--color-line-strong, #d3d5c8);
+  background: #faf8f1;
 }
 
 .upload-controls {
@@ -924,21 +1024,23 @@ const handleDeleteVilla = async () => {
 .upload-label {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 12px 16px;
-  background: #f5f7f3;
-  border: 2px dashed #cbd8cd;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s;
-  color: #26352c;
-  font-size: 14px;
   max-width: fit-content;
+  padding: 12px 16px;
+  background: var(--color-surface, #fffdf9);
+  border: 1.5px dashed var(--color-line-strong, #d3d5c8);
+  border-radius: 12px;
+  cursor: pointer;
+  color: var(--color-text, #1f2b25);
+  font-size: 13.5px;
+  transition: background var(--duration, 0.28s) var(--ease, ease),
+    border-color var(--duration, 0.28s) var(--ease, ease);
 }
 
 .upload-label:hover {
-  border-color: #38765c;
-  background: #edf5ef;
+  border-color: var(--color-primary, #1b3a31);
+  background: var(--color-sage, #edf1e9);
 }
 
 .upload-input {
@@ -946,112 +1048,109 @@ const handleDeleteVilla = async () => {
 }
 
 .upload-hint {
-  color: #89918b;
-  font-size: 12px;
   margin: 0;
+  color: var(--color-muted, #6b766f);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-/* Preview Upload */
 .preview-container {
-  margin: 16px 0;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid #e9eee9;
   max-width: 400px;
+  margin: 16px 0;
+  overflow: hidden;
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: 12px;
 }
 
 .preview-image {
+  display: block;
   width: 100%;
   height: auto;
-  display: block;
 }
 
-/* Upload Actions */
 .upload-actions {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-top: 16px;
 }
 
-.btn-upload {
-  padding: 12px 24px;
-  background: #183d32;
-  color: white;
-  border: none;
-  border-radius: 7px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  transition: background 0.2s;
-}
-
-.btn-upload:hover:not(:disabled) {
-  background: #0f2820;
-}
-
-.btn-upload:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 .btn-cancel {
-  padding: 12px 24px;
+  min-height: 42px;
+  padding: 10px 22px;
   background: transparent;
-  color: #183d32;
-  border: 2px solid #183d32;
-  border-radius: 7px;
-  font-size: 14px;
+  color: var(--color-primary, #1b3a31);
+  border: 1px solid var(--color-line-strong, #d3d5c8);
+  border-radius: var(--radius-pill, 999px);
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background var(--duration, 0.28s) var(--ease, ease),
+    border-color var(--duration, 0.28s) var(--ease, ease);
 }
 
 .btn-cancel:hover {
-  background: #183d32;
-  color: white;
+  background: var(--color-sage, #edf1e9);
+  border-color: var(--color-primary, #1b3a31);
 }
 
-/* Spinner kecil untuk tombol */
 .spinner-small {
   display: inline-block;
   width: 14px;
   height: 14px;
   border: 2px solid rgba(255, 255, 255, 0.4);
-  border-top-color: white;
+  border-top-color: #fff;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
 
-/* Upload Message */
 .upload-message {
   margin-top: 16px;
   padding: 12px 16px;
-  border-radius: 7px;
+  border-radius: 10px;
   font-size: 13px;
   line-height: 1.6;
 }
 
 .upload-message.success {
-  background: #edf7ef;
-  color: #286c4a;
-  border: 1px solid #d0e8d5;
+  background: #e5f4e9;
+  color: #226b45;
+  border: 1px solid #cfe8d6;
 }
 
 .upload-message.error {
   background: #fff0f0;
-  color: #a52d2d;
+  color: var(--color-danger, #a8322a);
   border: 1px solid #f0cccc;
 }
 
 @media (max-width: 600px) {
+  .page-header {
+    align-items: flex-start;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .header-actions > * {
+    flex: 1;
+  }
+
   .detail-grid {
     grid-template-columns: 1fr;
   }
+
   .gallery-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .edit-villa-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .upload-actions > * {
+    flex: 1;
   }
 }
 </style>

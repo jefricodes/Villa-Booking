@@ -112,57 +112,76 @@ async function handleLogin() {
 
 <style scoped>
 .login-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
   padding: 24px;
-  background: #f3f4f6;
+  background:
+    radial-gradient(70% 55% at 100% 0%, rgba(200, 169, 126, 0.16) 0%, transparent 60%),
+    radial-gradient(60% 55% at 0% 100%, rgba(27, 58, 49, 0.08) 0%, transparent 65%),
+    var(--color-background, #faf6ef);
 }
 
 .login-card {
   width: 100%;
   max-width: 420px;
-  padding: 36px;
-  background: white;
-  border-radius: 14px;
-  box-shadow: 0 10px 35px rgb(0 0 0 / 8%);
+  padding: clamp(24px, 5vw, 40px);
+  background: var(--color-surface, #fffdf9);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-lg, 26px);
+  box-shadow: var(--shadow-md, 0 18px 40px -24px rgba(31, 43, 37, 0.28));
 }
 
 .login-heading {
-  margin-bottom: 28px;
+  margin-bottom: 26px;
   text-align: center;
 }
 
 .login-heading h1 {
-  margin-bottom: 8px;
-  color: #111827;
-  font-size: 26px;
+  margin: 0 0 8px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
 .login-heading p {
-  color: #6b7280;
+  margin: 0;
+  color: var(--color-muted, #6b766f);
   font-size: 14px;
 }
 
 .form-group {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .form-group label {
   display: block;
-  margin-bottom: 8px;
-  color: #374151;
-  font-weight: 600;
+  margin-bottom: 7px;
+  color: var(--color-primary, #1b3a31);
+  font-size: 12.5px;
+  font-weight: 700;
 }
 
 .form-group input {
   width: 100%;
-  padding: 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  font-size: 14px;
+  min-height: 48px;
+  padding: 12px 14px;
+  color: var(--color-text, #1f2b25);
+  background: #fffefb;
+  border: 1px solid #dfe0d5;
+  border-radius: 11px;
+  outline: none;
+  font-size: 14.5px;
   box-sizing: border-box;
+  transition: border-color var(--duration, 0.28s) var(--ease, ease),
+    box-shadow var(--duration, 0.28s) var(--ease, ease);
+}
+
+.form-group input:focus {
+  border-color: #6f8f7e;
+  box-shadow: 0 0 0 3px rgba(27, 58, 49, 0.12);
 }
 
 .password-wrapper {
@@ -176,22 +195,39 @@ async function handleLogin() {
 }
 
 .toggle-password {
-  padding: 8px;
+  padding: 8px 4px;
   border: 0;
   background: transparent;
-  color: #2563eb;
+  color: var(--color-accent, #a9814f);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
+  transition: color var(--duration, 0.28s) var(--ease, ease);
+}
+
+.toggle-password:hover {
+  color: var(--color-primary, #1b3a31);
 }
 
 .login-button {
   width: 100%;
+  min-height: 50px;
   padding: 13px;
   border: 0;
-  border-radius: 8px;
-  background: #2563eb;
-  color: white;
-  font-weight: 600;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-primary, #1b3a31);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
+  transition: background var(--duration, 0.28s) var(--ease, ease),
+    transform var(--duration, 0.28s) var(--ease, ease);
+}
+
+.login-button:hover:not(:disabled) {
+  background: var(--color-primary-deep, #122820);
+  transform: translateY(-1px);
 }
 
 .login-button:disabled {
@@ -200,8 +236,13 @@ async function handleLogin() {
 }
 
 .error-message {
-  margin-bottom: 16px;
-  color: #dc2626;
-  font-size: 14px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  color: var(--color-danger, #a8322a);
+  background: #fff0f0;
+  border: 1px solid #f0cccc;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
 }
 </style>

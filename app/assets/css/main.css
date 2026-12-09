@@ -1,36 +1,90 @@
-
 /* =================================
-   GLOBAL VARIABLES
+   DESIGN TOKENS
+   Satu sumber kebenaran untuk warna,
+   tipografi, radius, dan bayangan.
 ================================= */
 
 :root {
-  --color-primary: #183d32;
-  --color-secondary: #c6a47a;
-  --color-background: #fbfaf7;
-  --color-text: #26352c;
-  --color-muted: #778078;
+  /* Brand */
+  --color-primary: #1b3a31;
+  --color-primary-deep: #122820;
+  --color-secondary: #c8a97e;
+  --color-accent: #a9814f;
 
-  --container-width: 1200px;
+  /* Surface */
+  --color-background: #faf6ef;
+  --color-surface: #fffdf9;
+  --color-surface-alt: #f3f1e9;
+  --color-sage: #edf1e9;
+
+  /* Text */
+  --color-text: #1f2b25;
+  --color-muted: #6b766f;
+
+  /* Lines & feedback */
+  --color-line: #e5e5da;
+  --color-line-strong: #d3d5c8;
+  --color-danger: #a8322a;
+  --color-success: #2f7a54;
+
+  /* Type */
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino,
+    Georgia, serif;
+  --font-sans: "Avenir Next", Avenir, "Segoe UI", system-ui, -apple-system,
+    "Helvetica Neue", Arial, sans-serif;
+
+  /* Layout */
+  --container-width: 1240px;
+  --gutter: clamp(16px, 5vw, 32px);
+
+  /* Shape */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --radius-pill: 999px;
+
+  /* Depth */
+  --shadow-sm: 0 1px 2px rgba(31, 43, 37, 0.05);
+  --shadow-md: 0 18px 40px -24px rgba(31, 43, 37, 0.28);
+  --shadow-lg: 0 40px 80px -40px rgba(18, 40, 32, 0.35);
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --duration: 0.28s;
 }
 
 /* =================================
-   RESET
+   RESET & BASE
 ================================= */
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 90px;
+  scroll-padding-top: 96px;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
   color: var(--color-text);
   background: var(--color-background);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  color: #fff;
+  background: var(--color-primary);
 }
 
 button,
@@ -38,6 +92,7 @@ input,
 textarea,
 select {
   font: inherit;
+  color: inherit;
 }
 
 button,
@@ -45,12 +100,20 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
+img {
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
 /* =================================
    SHARED CONTAINER
 ================================= */
 
 .container {
-  width: min(100% - 48px, var(--container-width));
+  width: min(100% - (var(--gutter) * 2), var(--container-width));
   margin-inline: auto;
 }
 
@@ -63,66 +126,76 @@ a {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 14px 22px;
-  border-radius: 7px;
-  font-size: 13px;
+  min-height: 48px;
+  padding: 14px 24px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: 14px;
   font-weight: 600;
+  letter-spacing: 0.01em;
   text-decoration: none;
-  transition: all 0.2s;
+  cursor: pointer;
+  transition: background var(--duration) var(--ease),
+    color var(--duration) var(--ease),
+    transform var(--duration) var(--ease),
+    box-shadow var(--duration) var(--ease);
 }
 
 .button-primary {
-  color: white;
+  color: #fff;
   background: var(--color-primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .button-primary:hover {
-  background: #285849;
+  background: var(--color-primary-deep);
   transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 .button-outline {
   color: var(--color-primary);
-  border: 1px solid var(--color-primary);
+  background: transparent;
+  border-color: var(--color-line-strong);
 }
 
-/* =================================
-   RESPONSIVE
-================================= */
-
-img {
-  max-width: 100%;
+.button-outline:hover {
+  background: var(--color-surface);
+  border-color: var(--color-primary);
 }
-
-@media (max-width: 600px) {
-  .container {
-    width: min(100% - 32px, var(--container-width));
-  }
-}
-
 
 /* =================================
    ACCESSIBILITY
 ================================= */
 
-/* Fokus keyboard yang mudah terlihat */
-
 :focus-visible {
-  outline: 3px solid #b18a5a;
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
+  border-radius: 4px;
 }
-
-/* Tombol yang dinonaktifkan */
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.65;
+  opacity: 0.6;
 }
 
-/* Kurangi animasi jika diminta sistem */
+/* =================================
+   SCROLLBAR (progressive enhancement)
+================================= */
+
+@supports (scrollbar-width: thin) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: #c4c8ba transparent;
+  }
+}
+
+/* =================================
+   REDUCED MOTION
+================================= */
 
 @media (prefers-reduced-motion: reduce) {
-
   *,
   *::before,
   *::after {
@@ -131,5 +204,4 @@ button:disabled {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-
 }

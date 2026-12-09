@@ -269,13 +269,14 @@ useHead({
 ================================= */
 .detail-page {
   min-height: 100vh;
-  padding: 35px 24px 90px;
-  background: #fbfaf7;
+  padding: clamp(24px, 4vw, 40px) 0 clamp(64px, 9vw, 100px);
+  background: var(--color-background, #faf6ef);
 }
 
 .detail-container {
-  max-width: 1200px;
+  max-width: 1240px;
   margin: auto;
+  padding-inline: var(--gutter, 24px);
 }
 
 /* =================================
@@ -285,24 +286,29 @@ useHead({
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 20px;
+  gap: 8px;
+  margin-bottom: 22px;
   font-size: 12px;
-  color: #89918b;
+  color: var(--color-muted, #6b766f);
 }
 
 .breadcrumb a {
-  color: #8b765b;
+  color: #7d6a50;
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color var(--duration, 0.28s) var(--ease, ease);
 }
 
 .breadcrumb a:hover {
-  color: #183d32;
+  color: var(--color-primary, #1b3a31);
+}
+
+.breadcrumb span {
+  opacity: 0.5;
 }
 
 .breadcrumb strong {
-  color: #183d32;
+  color: var(--color-primary, #1b3a31);
+  font-weight: 500;
 }
 
 /* =================================
@@ -312,28 +318,32 @@ useHead({
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 25px;
-  margin-bottom: 35px;
+  flex-wrap: wrap;
+  gap: 18px 25px;
+  margin-bottom: clamp(24px, 4vw, 36px);
 }
 
 .eyebrow,
 .booking-label {
-  color: #a17d54;
+  color: var(--color-accent, #a9814f);
   font-size: 11px;
-  font-weight: bold;
-  letter-spacing: 2px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
 }
 
 .detail-heading h1 {
-  margin: 12px 0;
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: clamp(36px, 5vw, 48px);
+  margin: 10px 0 8px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(34px, 5vw, 50px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
   font-weight: 500;
 }
 
 .detail-heading p {
-  color: #556058; /* ✅ PERBAIKAN 7: Kontras ditingkatkan dari #778078 agar lebih mudah dibaca */
+  margin: 0;
+  color: var(--color-muted, #6b766f);
   font-size: 14px;
   font-weight: 500;
 }
@@ -342,14 +352,19 @@ useHead({
   display: flex;
   align-items: baseline;
   gap: 6px;
-  color: #556058;
+  color: var(--color-muted, #6b766f);
   white-space: nowrap;
 }
 
 .heading-price strong {
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: 28px; /* ✅ Dipertebal sedikit untuk hierarki visual */
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 600;
+}
+
+.heading-price span {
+  font-size: 12px;
 }
 
 /* =================================
@@ -357,81 +372,81 @@ useHead({
 ================================= */
 .gallery-section {
   display: grid;
-  grid-template-columns: 1fr 125px;
-  gap: 15px;
-  margin-bottom: 45px;
+  grid-template-columns: minmax(0, 1fr) 124px;
+  gap: 12px;
+  margin-bottom: clamp(32px, 5vw, 48px);
 }
 
 .main-image {
   position: relative;
-  height: 460px;
+  height: clamp(320px, 45vw, 500px);
   overflow: hidden;
-  background: #e9eee9;
-  border-radius: 12px;
+  background: var(--color-sage, #edf1e9);
+  border-radius: var(--radius-lg, 26px);
 }
 
 .main-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.5s ease;
+  transition: transform 0.7s var(--ease, ease);
 }
 
 .main-image:hover img {
-  transform: scale(1.02); /* Efek zoom halus untuk kesan premium */
+  transform: scale(1.02);
 }
 
 .image-label {
   position: absolute;
-  bottom: 20px;
-  left: 20px;
-  padding: 11px 17px;
-  color: #183d32;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(4px);
-  border-radius: 6px;
-  font-family: Georgia, serif;
-  font-size: 14px;
+  bottom: 18px;
+  left: 18px;
+  padding: 10px 16px;
+  color: var(--color-primary, #1b3a31);
+  background: rgba(255, 253, 249, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: var(--radius-pill, 999px);
+  font-family: var(--font-sans, sans-serif);
+  font-size: 12px;
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(31, 43, 37, 0.05));
 }
 
 .thumbnail-list {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
+  grid-auto-rows: 96px;
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
 }
 
 .thumbnail-button {
   padding: 0;
   overflow: hidden;
-  border: 3px solid transparent;
-  background: #e9eee9;
-  border-radius: 8px;
+  border: 2px solid transparent;
+  background: var(--color-sage, #edf1e9);
+  border-radius: var(--radius-sm, 12px);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: border-color var(--duration, 0.28s) var(--ease, ease);
 }
 
 .thumbnail-button img {
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 100px;
   object-fit: cover;
-  opacity: 0.7;
-  transition: opacity 0.2s;
+  opacity: 0.72;
+  transition: opacity var(--duration, 0.28s) var(--ease, ease);
 }
 
-.thumbnail-button:hover img {
+.thumbnail-button:hover img,
+.thumbnail-button.is-active img {
   opacity: 1;
 }
 
 .thumbnail-button.is-active {
-  border-color: #183d32;
-}
-
-.thumbnail-button.is-active img {
-  opacity: 1;
+  border-color: var(--color-primary, #1b3a31);
 }
 
 /* =================================
@@ -439,8 +454,8 @@ useHead({
 ================================= */
 .detail-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 50px;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: clamp(32px, 5vw, 56px);
   align-items: start;
 }
 
@@ -449,9 +464,9 @@ useHead({
 }
 
 .content-section {
-  padding-bottom: 35px;
-  margin-bottom: 35px;
-  border-bottom: 1px solid #e8ece6;
+  padding-bottom: 32px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--color-line, #e5e5da);
 }
 
 .content-section:last-child {
@@ -461,17 +476,19 @@ useHead({
 }
 
 .content-section h2 {
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: 25px;
+  margin: 0 0 14px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(23px, 2.6vw, 27px);
   font-weight: 500;
-  margin-bottom: 16px;
+  letter-spacing: -0.01em;
 }
 
 .content-section > p {
-  color: #556058; /* ✅ Kontras ditingkatkan */
-  font-size: 15px; /* ✅ Ukuran font dinaikkan dari 14px untuk readability */
-  line-height: 1.8;
+  margin: 0 0 12px;
+  color: var(--color-muted, #6b766f);
+  font-size: 15px;
+  line-height: 1.85;
 }
 
 /* =================================
@@ -479,41 +496,46 @@ useHead({
 ================================= */
 .specification-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 25px;
-  margin-top: 25px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
 }
 
 .specification-item {
   display: flex;
   align-items: center;
   gap: 14px;
+  padding: 15px;
+  background: var(--color-surface, #fffdf9);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-sm, 12px);
 }
 
 .specification-item > span {
   display: grid;
-  width: 43px;
-  height: 43px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
   place-items: center;
-  background: #f0f4ef;
-  border-radius: 8px;
-  font-size: 19px;
+  background: var(--color-sage, #edf1e9);
+  border-radius: 12px;
+  font-size: 18px;
 }
 
 .specification-item div {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
+  min-width: 0;
 }
 
 .specification-item strong {
-  color: #183d32;
+  color: var(--color-primary, #1b3a31);
   font-size: 14px;
 }
 
 .specification-item small {
-  color: #556058;
+  color: var(--color-muted, #6b766f);
   font-size: 12px;
 }
 
@@ -521,36 +543,41 @@ useHead({
    AMENITIES
 ================================= */
 .facility-intro {
-  margin-bottom: 20px;
-  color: #556058;
+  margin: 0 0 18px;
+  color: var(--color-muted, #6b766f);
   font-size: 14px;
 }
 
 .amenities-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .amenity-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #183d32; /* ✅ Kontras ditingkatkan dari #536157 */
-  font-size: 14px;
+  padding: 10px 12px;
+  color: var(--color-primary, #1b3a31);
+  background: var(--color-surface, #fffdf9);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-xs, 8px);
+  font-size: 13.5px;
   font-weight: 500;
 }
 
 .amenity-item span {
   display: grid;
-  width: 23px;
-  height: 23px;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
   place-items: center;
-  color: #ffffff;
-  background: #183d32; /* ✅ Diubah menjadi warna primary agar lebih menonjol */
+  color: #fff;
+  background: var(--color-primary, #1b3a31);
   border-radius: 50%;
-  font-size: 12px;
-  font-weight: bold;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 /* =================================
@@ -559,52 +586,53 @@ useHead({
 .booking-card {
   position: sticky;
   top: 100px;
-  padding: 28px;
-  background: white;
-  border: 1px solid #e9eee9;
-  border-radius: 12px;
-  box-shadow: 0 12px 35px rgba(24, 61, 50, 0.05);
+  padding: 26px;
+  background: var(--color-surface, #fffdf9);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-lg, 26px);
+  box-shadow: var(--shadow-md, 0 18px 40px -24px rgba(31, 43, 37, 0.28));
 }
 
 .booking-card h2 {
-  color: #183d32;
-  font-family: Georgia, serif;
+  margin: 8px 0 4px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
   font-size: 24px;
   font-weight: 500;
-  margin-bottom: 8px;
 }
 
 .booking-price {
   display: flex;
   align-items: baseline;
   gap: 7px;
-  padding: 18px 0;
-  border-bottom: 1px solid #e9eee9;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-line, #e5e5da);
 }
 
 .booking-price strong {
-  color: #183d32;
-  font-size: 26px;
-  font-family: Georgia, serif;
+  color: var(--color-primary, #1b3a31);
+  font-size: 27px;
+  font-family: var(--font-display, Georgia, serif);
+  font-weight: 600;
 }
 
 .booking-price span {
-  color: #556058;
-  font-size: 13px;
+  color: var(--color-muted, #6b766f);
+  font-size: 12px;
 }
 
 .booking-info {
-  padding: 15px 0;
+  padding: 12px 0;
 }
 
 .booking-info div {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 0;
-  color: #556058;
+  padding: 10px 0;
+  color: var(--color-muted, #6b766f);
   font-size: 13px;
-  border-bottom: 1px dashed #e9eee9;
+  border-bottom: 1px dashed var(--color-line, #e5e5da);
 }
 
 .booking-info div:last-child {
@@ -612,50 +640,56 @@ useHead({
 }
 
 .booking-info strong {
-  color: #183d32;
+  color: var(--color-primary, #1b3a31);
+  font-weight: 600;
 }
 
 .booking-button {
-  display: block;
-  padding: 16px;
-  margin-top: 10px;
-  color: white;
-  background: #183d32;
-  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 14px 16px;
+  margin-top: 12px;
+  color: #fff;
+  background: var(--color-primary, #1b3a31);
+  border-radius: var(--radius-pill, 999px);
   text-align: center;
   text-decoration: none;
   font-size: 14px;
   font-weight: 700;
-  transition: all 0.2s ease;
+  transition: background var(--duration, 0.28s) var(--ease, ease),
+    transform var(--duration, 0.28s) var(--ease, ease),
+    box-shadow var(--duration, 0.28s) var(--ease, ease);
 }
 
 .booking-button:hover {
-  background: #0f2820;
+  background: var(--color-primary-deep, #122820);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(24, 61, 50, 0.2);
+  box-shadow: 0 14px 26px -16px rgba(18, 40, 32, 0.8);
 }
 
 .booking-note {
-  color: #556058;
+  margin: 14px 0 0;
+  color: var(--color-muted, #6b766f);
   font-size: 12px;
   line-height: 1.6;
   text-align: center;
-  margin-top: 16px;
 }
 
 .back-link {
   display: block;
-  margin-top: 20px;
-  color: #8b765b;
+  margin-top: 16px;
+  color: var(--color-accent, #a9814f);
   text-align: center;
   text-decoration: none;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  transition: color 0.2s;
+  transition: color var(--duration, 0.28s) var(--ease, ease);
 }
 
 .back-link:hover {
-  color: #183d32;
+  color: var(--color-primary, #1b3a31);
 }
 
 /* =================================
@@ -664,7 +698,7 @@ useHead({
 @media (max-width: 900px) {
   .detail-layout {
     grid-template-columns: 1fr;
-    gap: 30px;
+    gap: 32px;
   }
 
   .booking-card {
@@ -673,15 +707,11 @@ useHead({
   }
 }
 
-@media (max-width: 600px) {
-  .detail-page {
-    padding: 25px 16px 60px;
-  }
-
+@media (max-width: 640px) {
   .detail-heading {
     flex-direction: column;
     align-items: flex-start;
-    gap: 15px;
+    gap: 12px;
   }
 
   .gallery-section {
@@ -689,21 +719,30 @@ useHead({
   }
 
   .main-image {
-    height: 300px;
+    height: 280px;
+    border-radius: var(--radius-md, 18px);
   }
 
   .thumbnail-list {
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 84px;
+    grid-auto-rows: 72px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 4px;
   }
 
   .thumbnail-button img {
-    height: 85px;
-    min-height: 85px;
+    height: 100%;
   }
 
   .specification-grid,
   .amenities-grid {
     grid-template-columns: 1fr;
+  }
+
+  .booking-card {
+    padding: 22px;
   }
 }
 
@@ -717,45 +756,52 @@ useHead({
   justify-content: center;
   align-items: center;
   gap: 15px;
-  padding: 30px;
+  padding: 40px 24px;
   text-align: center;
 }
 
 .detail-state h2 {
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: 24px;
+  margin: 0;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 26px;
+  font-weight: 500;
 }
 
 .detail-state p {
   max-width: 450px;
-  color: #556058;
+  margin: 0;
+  color: var(--color-muted, #6b766f);
   font-size: 14px;
   line-height: 1.8;
 }
 
 .back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
   margin-top: 10px;
-  padding: 12px 24px;
-  color: white;
-  background: #183d32;
-  border-radius: 8px;
+  padding: 12px 26px;
+  color: #fff;
+  background: var(--color-primary, #1b3a31);
+  border-radius: var(--radius-pill, 999px);
   text-decoration: none;
   font-size: 14px;
   font-weight: 600;
-  transition: background 0.2s;
+  transition: background var(--duration, 0.28s) var(--ease, ease);
 }
 
 .back-button:hover {
-  background: #0f2820;
+  background: var(--color-primary-deep, #122820);
 }
 
 .loading-spinner {
   display: inline-block;
-  width: 24px;
-  height: 24px;
-  border: 3px solid rgba(24, 61, 50, 0.2);
-  border-top-color: #183d32;
+  width: 26px;
+  height: 26px;
+  border: 3px solid rgba(27, 58, 49, 0.18);
+  border-top-color: var(--color-primary, #1b3a31);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }

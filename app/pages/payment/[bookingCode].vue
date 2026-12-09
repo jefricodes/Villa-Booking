@@ -131,102 +131,131 @@ const handleSimulatePayment = async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px 20px;
-  background: #f5f6f0;
+  padding: clamp(32px, 6vw, 64px) 16px;
+  background:
+    radial-gradient(70% 60% at 100% 0%, rgba(200, 169, 126, 0.12) 0%, transparent 60%),
+    var(--color-background, #faf6ef);
 }
 
 .payment-container {
   width: 100%;
-  max-width: 600px;
+  max-width: 620px;
 }
 
 .payment-card {
-  background: white;
-  border-radius: 12px;
-  padding: 30px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+  padding: clamp(22px, 4vw, 36px);
+  background: var(--color-surface, #fffdf9);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-lg, 26px);
+  box-shadow: var(--shadow-md, 0 18px 40px -24px rgba(31, 43, 37, 0.28));
 }
 
 .payment-header {
+  margin-bottom: 26px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--color-line, #e5e5da);
   text-align: center;
-  margin-bottom: 30px;
-  border-bottom: 1px solid #eee;
-  padding-bottom: 20px;
 }
 
 .payment-header h1 {
-  color: #183d32;
-  font-size: 24px;
-  margin-bottom: 10px;
+  margin: 0 0 8px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(24px, 4vw, 30px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
 .subtitle {
-  color: #666;
-  font-size: 14px;
+  margin: 0;
+  color: var(--color-muted, #6b766f);
+  font-size: 13px;
+}
+
+.subtitle strong {
+  color: var(--color-primary, #1b3a31);
+  letter-spacing: 0.04em;
 }
 
 .booking-details {
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  margin-bottom: 25px;
+  margin-bottom: 22px;
 }
 
 .detail-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 10px;
-  border-bottom: 1px dashed #eee;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--color-line, #e5e5da);
 }
 
 .detail-row .label {
-  color: #778078;
-  font-size: 14px;
+  color: var(--color-muted, #6b766f);
+  font-size: 13.5px;
 }
 
 .detail-row .value {
-  color: #183d32;
+  color: var(--color-primary, #1b3a31);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 14.5px;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .total-row {
+  margin-top: 8px;
+  padding-top: 16px;
   border-bottom: none;
-  margin-top: 10px;
-  padding-top: 15px;
-  border-top: 2px solid #183d32;
+  border-top: 1px solid var(--color-line-strong, #d3d5c8);
 }
 
 .total-row .label {
-  font-size: 16px;
-  font-weight: bold;
-  color: #183d32;
+  color: var(--color-primary, #1b3a31);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .total-price {
-  font-size: 20px !important;
-  color: #31855a !important;
+  color: var(--color-primary, #1b3a31) !important;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 26px !important;
+  font-weight: 600 !important;
 }
 
 .status-badge {
-  text-align: center;
-  padding: 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: bold;
-  margin-bottom: 20px;
+  display: flex;
+  width: fit-content;
+  margin: 0 auto 20px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill, 999px);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .status-badge.pending {
-  background: #fff3cd;
-  color: #856404;
+  background: #fdf3d8;
+  color: #8a6514;
 }
 
 .status-badge.confirmed {
-  background: #d4edda;
-  color: #155724;
+  background: #e5f4e9;
+  color: #226b45;
+}
+
+.status-badge.cancelled,
+.status-badge.expired {
+  background: #fdecec;
+  color: #a8322a;
+}
+
+.status-badge.completed {
+  background: #e8eff5;
+  color: #2f5d7a;
 }
 
 .payment-actions {
@@ -234,24 +263,29 @@ const handleSimulatePayment = async () => {
 }
 
 .btn-pay {
-  width: 100%;
-  padding: 16px;
-  background: #183d32;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: background 0.2s;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 15px;
+  background: var(--color-primary, #1b3a31);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-pill, 999px);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--duration, 0.28s) var(--ease, ease),
+    transform var(--duration, 0.28s) var(--ease, ease),
+    box-shadow var(--duration, 0.28s) var(--ease, ease);
 }
 
 .btn-pay:hover:not(:disabled) {
-  background: #0f2820;
+  background: var(--color-primary-deep, #122820);
+  transform: translateY(-1px);
+  box-shadow: 0 16px 28px -18px rgba(18, 40, 32, 0.8);
 }
 
 .btn-pay:disabled {
@@ -260,40 +294,64 @@ const handleSimulatePayment = async () => {
 }
 
 .status-note {
-  margin-top: 15px;
-  color: #666;
+  margin-top: 14px;
+  color: var(--color-muted, #6b766f);
   font-size: 13px;
 }
 
 .error-message {
-  margin-top: 15px;
-  color: #dc3545;
-  font-size: 14px;
+  margin-top: 12px;
+  color: var(--color-danger, #a8322a);
+  font-size: 13.5px;
 }
 
-.loading-state, .error-state {
+.loading-state,
+.error-state {
+  padding: clamp(32px, 6vw, 48px);
+  background: var(--color-surface, #fffdf9);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-lg, 26px);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(31, 43, 37, 0.05));
   text-align: center;
-  padding: 40px;
-  background: white;
-  border-radius: 12px;
+}
+
+.error-state h2 {
+  margin: 0 0 10px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-weight: 500;
+}
+
+.error-state p {
+  margin: 0;
+  color: var(--color-muted, #6b766f);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.loading-state p {
+  margin: 0;
+  color: var(--color-muted, #6b766f);
+  font-size: 14px;
 }
 
 .loading-spinner {
   display: inline-block;
   width: 30px;
   height: 30px;
-  border: 3px solid rgba(0,0,0,0.1);
-  border-radius: 50%;
-  border-top-color: #183d32;
-  animation: spin 1s ease-in-out infinite;
   margin-bottom: 15px;
+  border: 3px solid rgba(27, 58, 49, 0.16);
+  border-top-color: var(--color-primary, #1b3a31);
+  border-radius: 50%;
+  animation: spin 1s ease-in-out infinite;
 }
 
 .loading-spinner.small {
   width: 20px;
   height: 20px;
+  margin: 0;
   border-width: 2px;
-  border-top-color: white;
+  border-top-color: #fff;
 }
 
 @keyframes spin {
@@ -301,35 +359,59 @@ const handleSimulatePayment = async () => {
 }
 
 .btn-home {
-  display: inline-block;
-  margin-top: 20px;
-  padding: 10px 20px;
-  background: #183d32;
-  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 18px;
+  padding: 11px 24px;
+  background: var(--color-primary, #1b3a31);
+  color: #fff;
+  border-radius: var(--radius-pill, 999px);
   text-decoration: none;
-  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background var(--duration, 0.28s) var(--ease, ease);
 }
 
-/* [PERBAIKAN AGEN] Responsif: baris detail bisa meluap di layar kecil
-   karena nama villa/tamu panjang dan layout space-between. */
+.btn-home:hover {
+  background: var(--color-primary-deep, #122820);
+}
+
 @media (max-width: 600px) {
-  .payment-page { padding: 24px 12px; }
-  .payment-card { padding: 20px 16px; }
-  .payment-header h1 { font-size: 20px; }
+  .payment-page {
+    padding: 24px 12px;
+  }
+
+  .payment-card {
+    padding: 20px 16px;
+  }
+
+  .payment-header h1 {
+    font-size: 22px;
+  }
 
   .detail-row {
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
+    gap: 3px;
   }
 
   .detail-row .value {
     text-align: left;
-    overflow-wrap: anywhere;
   }
 
-  .total-row { align-items: stretch; }
-  .total-price { font-size: 18px !important; }
-  .btn-pay { font-size: 14px; padding: 14px; }
+  .total-row {
+    align-items: stretch;
+  }
+
+  .total-price {
+    font-size: 22px !important;
+  }
+
+  .btn-pay {
+    font-size: 14px;
+    padding: 14px;
+  }
 }
 </style>
