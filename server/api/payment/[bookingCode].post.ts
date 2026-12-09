@@ -2,6 +2,8 @@ import { defineEventHandler, createError, getRouterParam } from 'h3'
 import { getD1 } from '../../utils/d1'
 // [PERBAIKAN AGEN] rate limit endpoint publik
 import { enforceRateLimit } from '../../utils/public-rate-limit'
+// [PERBAIKAN AGEN #3] Pending kedaluwarsa tidak bisa dibayar lagi.
+import { expireStalePendingBookings } from '../../utils/booking-expiry'
 import {
   sendTelegramNotification,
   runInBackground,
@@ -40,6 +42,9 @@ export default defineEventHandler(async (event) => {
   // [PERBAIKAN AGEN] Batasi brute-force kode booking: 15 / 10 menit / IP.
   await enforceRateLimit(event, db, 'payment', 15, 600)
 
+  // [PERBAIKAN AGEN #3] Tandai pending lama sebagai expired sebelum pengecekan.
+  await expireStalePendingBookings(db)
+
   // 2. Cek apakah booking ada, status 'pending', dan ambil data lengkap untuk notifikasi
   const booking = await db
     .prepare(`
@@ -61,7 +66,9 @@ export default defineEventHandler(async (event) => {
   if (booking.status !== 'pending') {
     throw createError({
       statusCode: 400,
-      statusMessage: `Booking tidak bisa dibayar. Status saat ini: ${booking.status}`
+      // [PERBAIKAN AGEN #12] Jangan mengonfirmasi bahwa kode valid atau
+    // membocorkan status booking kepada pemanggil tanpa autentikasi.
+    statusMessage: 'Booking tidak bisa dibayar.'
     })
   }
 

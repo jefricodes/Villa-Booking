@@ -21,9 +21,19 @@ const route = useRoute()
 // 1. STATE & INITIALIZATION
 // ======================================
 
-// [PERBAIKAN AGEN] Pakai helper bersama dengan server agar aturan tanggal
+// [PERBAIKAN AGEN #1] Pakai helper bersama dengan server agar aturan tanggal
 // identik di form dan API (formatToParts, bukan Intl 'en-CA' yang bisa beda).
-const today = computed(() => getTodayInTimezone(DEFAULT_VILLA_TIMEZONE))
+// [PERBAIKAN AGEN #1] Gunakan timezone villa terpilih, bukan default global:
+// admin bisa mengubah timezone villa, dan server memakai villa.timezone.
+// [PERBAIKAN AGEN #1] selectedVilla dipindahkan ke atas agar `today`
+// tidak bergantung pada deklarasi yang muncul kemudian.
+const selectedVilla = computed(() =>
+  props.villas.find(v => v.id === form.value.villaId)
+)
+
+const today = computed(() =>
+  getTodayInTimezone(selectedVilla.value?.timezone || DEFAULT_VILLA_TIMEZONE)
+)
 
 const form = ref({
   villaId: Number(route.query.villa) || props.villas[0]?.id || 0,
@@ -54,7 +64,7 @@ const serverQuote = ref<AvailabilityCheckResponse | null>(null)
 
 const bookingError = ref('')
 
-const availabilityControler = ref <AbortController | null> (null)
+const availabilityController = ref <AbortController | null> (null)
 
 
 
@@ -67,10 +77,6 @@ const { createBooking } = useBookingApi()
 // ======================================
 // 3. COMPUTED PROPERTIES
 // ======================================
-
-const selectedVilla = computed(() =>
-  props.villas.find(v => v.id === form.value.villaId)
-)
 
 const maxGuests = computed(() => selectedVilla.value?.capacity ?? 1)
 
@@ -120,6 +126,26 @@ const displayedTotalPrice = computed(() =>
 // 4. WATCHERS
 // ======================================
 
+// [PERBAIKAN AGEN #3] Saat halaman /booking dibuka via navigasi client dan
+// cache 'public-villas' belum ada, props.villas awalnya []. form.villaId
+// menjadi 0 dan tidak pernah diperbaiki walau data villa kemudian tiba, sehingga
+// submit gagal dengan "Silakan pilih villa." Isi ulang villaId saat data
+// tersedia, kecuali user sudah memilih villa lewat query ?villa=...
+watch(
+  () => props.villas,
+  (villas) => {
+    if (form.value.villaId !== 0) return
+    if (!villas.length) return
+
+    const queryVillaId = Number(route.query.villa)
+    const fallbackId = villas.some(v => v.id === queryVillaId)
+      ? queryVillaId
+      : villas[0]!.id
+    form.value.villaId = fallbackId
+  },
+  { immediate: true }
+)
+
 // Reset hasil pemeriksaan dan preview jika pilihan utama berubah.
 watch(
   () => [
@@ -132,8 +158,8 @@ watch(
     // [PERBAIKAN AGEN PRODUKSI] Batalkan request lama tanpa meng-null ref.
     // Jika ref di-null, guard `finally` di handleSubmit tidak cocok lagi dan
     // isSubmitting tetap true → form booking macet permanen.
-    if (availabilityControler.value) {
-      availabilityControler.value.abort()
+    if (availabilityController.value) {
+      availabilityController.value.abort()
     }
     isSubmitting.value = false
 
@@ -275,11 +301,11 @@ const handleSubmit = async () => {
 
   // [PERBAIKAN AGEN] Simpan controller lokal untuk cegah request lama
   // menimpa state loading milik request baru.
-  if (availabilityControler.value) {
-    availabilityControler.value.abort()
+  if (availabilityController.value) {
+    availabilityController.value.abort()
   }
   const activeController = new AbortController()
-  availabilityControler.value = activeController
+  availabilityController.value = activeController
 
   try {
     const response = await $fetch<AvailabilityCheckResponse>(
@@ -326,7 +352,7 @@ const handleSubmit = async () => {
     )
   } finally {
     // [PERBAIKAN AGEN] Hanya request terakhir yang boleh mematikan loading
-    if (availabilityControler.value === activeController) {
+    if (availabilityController.value === activeController) {
       isSubmitting.value = false
     }
   }

@@ -6,6 +6,9 @@ export type BookingStatus =
   | 'confirmed'
   | 'cancelled'
   | 'completed'
+  // [PERBAIKAN AGEN #3] Status otomatis untuk pending yang tidak dibayar
+  // dalam PENDING_BOOKING_TTL_MINUTES.
+  | 'expired'
 
 // [PERBAIKAN AGEN] Satu sumber kebenaran state machine status booking.
 // Dipakai baik oleh UI admin maupun server agar tidak bisa drift.
@@ -13,14 +16,18 @@ export const VALID_BOOKING_STATUSES: readonly BookingStatus[] = [
   'pending',
   'confirmed',
   'cancelled',
-  'completed'
+  'completed',
+  'expired'
 ]
 
 export const ALLOWED_STATUS_TRANSITIONS: Record<BookingStatus, readonly BookingStatus[]> = {
-  pending: ['confirmed', 'cancelled'],
+  // [PERBAIKAN AGEN #3] Pending bisa kedaluwarsa otomatis; expired adalah
+  // terminal state (harus dibuat booking baru).
+  pending: ['confirmed', 'cancelled', 'expired'],
   confirmed: ['completed', 'cancelled'],
   cancelled: [],
-  completed: []
+  completed: [],
+  expired: []
 }
 
 export function isValidBookingStatus(value: unknown): value is BookingStatus {

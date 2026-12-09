@@ -29,7 +29,9 @@ const statusOptions: { value: BookingStatus | 'all'; label: string }[] = [
   { value: 'pending', label: 'Pending' },
   { value: 'confirmed', label: 'Confirmed' },
   { value: 'cancelled', label: 'Cancelled' },
-  { value: 'completed', label: 'Completed' }
+  { value: 'completed', label: 'Completed' },
+  // [PERBAIKAN AGEN #3] Admin bisa memfilter booking yang kedaluwarsa.
+  { value: 'expired', label: 'Expired' }
 ]
 
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / limit.value)))
@@ -52,6 +54,8 @@ const getStatusBadgeClass = (status: BookingStatus) => {
     case 'confirmed': return 'badge-confirmed'
     case 'cancelled': return 'badge-cancelled'
     case 'completed': return 'badge-completed'
+    // [PERBAIKAN AGEN #3] Tampilkan badge expired sama seperti cancelled.
+    case 'expired': return 'badge-cancelled'
     default: return ''
   }
 }

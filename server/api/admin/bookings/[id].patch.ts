@@ -177,11 +177,34 @@ export default defineEventHandler(async (event) => {
   // antara pembacaan dan penulisan (menutup celah TOCTOU).
   bindings.push(id, input.currentStatus)
 
+  // [PERBAIKAN AGEN #4] Cek bentrok di atas bersifat non-atomik. Tambahkan
+  // guard NOT EXISTS di statement UPDATE yang sama agar dua PATCH bersamaan
+  // tidak bisa sama-sama menulis tanggal yang saling bertabrakan.
+  const shouldGuardOverlap =
+    !input.allowOverlap &&
+    (input.checkIn !== undefined || input.checkOut !== undefined || input.status !== undefined) &&
+    ['pending', 'confirmed'].includes(newStatus)
+
+  const overlapGuard = shouldGuardOverlap
+    ? `AND NOT EXISTS (
+         SELECT 1 FROM bookings b2
+         WHERE b2.villa_id = ?
+           AND b2.id <> ?
+           AND b2.status IN ('pending', 'confirmed')
+           AND b2.check_in < ?
+           AND b2.check_out > ?
+       )`
+    : ''
+
+  const overlapBindings = shouldGuardOverlap
+    ? [current.villaId, id, checkOut, checkIn]
+    : []
+
   const result = await db.prepare(`
     UPDATE bookings
     SET ${updates.join(', ')}
-    WHERE id = ? AND status = ?
-  `).bind(...bindings).run()
+    WHERE id = ? AND status = ? ${overlapGuard}
+  `).bind(...bindings, ...overlapBindings).run()
 
   if (result.meta.changes === 0) {
     const latest = await db.prepare('SELECT status FROM bookings WHERE id = ?')
@@ -191,9 +214,13 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 404, statusMessage: `Booking dengan ID ${id} tidak ditemukan.` })
     }
 
+    // [PERBAIKAN AGEN #4] Bisa gagal karena status berubah ATAU karena
+    // guard overlap baru menolak bentrok yang muncul di antara pembacaan.
     throw createError({
       statusCode: 409,
-      statusMessage: `Konflik: status booking sudah berubah menjadi '${latest.status}'. Data akan diperbarui otomatis.`
+      statusMessage: shouldGuardOverlap
+        ? 'Konflik: villa sudah dipesan pada tanggal tersebut atau status booking berubah. Silakan muat ulang.'
+        : `Konflik: status booking sudah berubah menjadi '${latest.status}'. Data akan diperbarui otomatis.`
     })
   }
 

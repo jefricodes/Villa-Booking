@@ -4,7 +4,7 @@ definePageMeta({ middleware: 'admin-auth' })
 import { computed, reactive, ref } from 'vue'
 import { useAdminVillas } from '~/composables/useAdminVillas'
 import { formatRupiah } from '~/utils/formatRupiah'
-import { getTodayInTimezone, DEFAULT_VILLA_TIMEZONE } from '#shared/utils/date'
+import { getTodayInTimezone, DEFAULT_VILLA_TIMEZONE, addDaysToDateString } from '#shared/utils/date'
 import type { AdminBookingCreateRequest } from '#shared/types/admin-booking'
 import type { BookingStatus } from '#shared/types/booking'
 
@@ -12,8 +12,8 @@ import type { BookingStatus } from '#shared/types/booking'
 const { villas, pending: villasPending } = useAdminVillas()
 
 const activeVillas = computed(() => villas.value.filter((v) => v.isActive === 1))
-const today = getTodayInTimezone(DEFAULT_VILLA_TIMEZONE)
-
+// [PERBAIKAN AGEN #7] Jadikan computed agar ikut berubah saat lewat tengah malam.
+const today = computed(() => getTodayInTimezone(DEFAULT_VILLA_TIMEZONE))
 const form = reactive({
   villaId: 0,
   guestName: '',
@@ -27,6 +27,11 @@ const form = reactive({
   status: 'pending' as BookingStatus,
   allowOverlap: false
 })
+
+// [PERBAIKAN AGEN #7] Check-out minimal H+1, samakan dengan server (nights >= 1).
+const minCheckOut = computed(() =>
+  form.checkIn ? addDaysToDateString(form.checkIn, 1) : today.value
+)
 
 const selectedVilla = computed(() =>
   activeVillas.value.find((v) => v.id === form.villaId)
@@ -141,7 +146,8 @@ const handleSubmit = async () => {
 
         <div class="form-group">
           <label for="checkOut">Check-out</label>
-          <input id="checkOut" v-model="form.checkOut" type="date" :min="form.checkIn || today" required />
+          <!-- [PERBAIKAN AGEN #7] min check-out = check-in + 1 hari, bukan tanggal yang sama. -->
+          <input id="checkOut" v-model="form.checkOut" type="date" :min="minCheckOut" required />
         </div>
 
         <div class="form-group">

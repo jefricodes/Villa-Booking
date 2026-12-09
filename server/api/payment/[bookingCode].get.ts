@@ -1,5 +1,8 @@
 import { defineEventHandler, createError, getRouterParam } from 'h3'
 import { getD1 } from '../../utils/d1'
+// [PERBAIKAN AGEN #11] Samakan pertahanan dengan POST: GET publik juga
+// mengembalikan data tamu/villa, jadi beri rate limit lookup.
+import { enforceRateLimit } from '../../utils/public-rate-limit'
 import type { PaymentBookingResponse } from '#shared/types/booking'
 
 export default defineEventHandler(async (event): Promise<PaymentBookingResponse> => {
@@ -14,6 +17,9 @@ export default defineEventHandler(async (event): Promise<PaymentBookingResponse>
   }
 
   const db = getD1(event)
+
+  // [PERBAIKAN AGEN #11] Batasi brute-force kode booking pada endpoint GET.
+  await enforceRateLimit(event, db, 'payment-lookup', 30, 600)
 
   // 2. Ambil data booking + nama villa
   // ✅ FIX: Kolom `nights` TIDAK ada di tabel bookings (cek migration #0001)

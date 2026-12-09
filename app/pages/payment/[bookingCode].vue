@@ -3,14 +3,26 @@ import { formatRupiah } from '~/utils/formatRupiah'
 import type { PaymentBookingResponse } from '#shared/types/booking'
 
 const route = useRoute()
-const bookingCode = route.params.bookingCode as string
-
-// State untuk data booking
-const { data: bookingData, pending, error } = await useFetch<PaymentBookingResponse>(`/api/payment/${bookingCode}`)
 
 // State untuk proses pembayaran
 const isPaying = ref(false)
 const payError = ref('')
+
+// [PERBAIKAN AGEN #2] bookingCode harus reaktif. Nuxt dapat memakai ulang
+// komponen halaman ini saat pindah /payment/A -> /payment/B, sehingga
+// meng-capture route.params sekali membuat data lama tetap tampil dan POST
+// mengirim kode lama.
+const bookingCode = computed(() => String(route.params.bookingCode ?? ''))
+
+// [PERBAIKAN AGEN #2] URL useFetch berupa fungsi agar di-refetch saat param berubah.
+const { data: bookingData, pending, error } = await useFetch<PaymentBookingResponse>(
+  () => `/api/payment/${encodeURIComponent(bookingCode.value)}`
+)
+
+// [PERBAIKAN AGEN #2] Bersihkan error pembayaran lama saat pindah booking.
+watch(bookingCode, () => {
+  payError.value = ''
+})
 
 const formatBookingDate = (dateStr: string) => {
   if (!dateStr) return '-'
@@ -29,13 +41,13 @@ const handleSimulatePayment = async () => {
   payError.value = ''
 
   try {
-    // Panggil endpoint POST yang kita buat di Langkah 5.1
-    await $fetch(`/api/payment/${bookingCode}`, {
+    // [PERBAIKAN AGEN #2] Gunakan nilai reaktif terkini, bukan kode lama.
+    await $fetch(`/api/payment/${encodeURIComponent(bookingCode.value)}`, {
       method: 'POST'
     })
 
     // Jika sukses, redirect ke halaman sukses
-    await navigateTo(`/payment/success?code=${bookingCode}`)
+    await navigateTo(`/payment/success?code=${encodeURIComponent(bookingCode.value)}`)
 
   } catch (err: any) {
     console.error('Payment simulation error:', err)

@@ -94,6 +94,8 @@ const getStatusBadgeClass = (status: BookingStatus) => {
     case 'confirmed': return 'badge-confirmed'
     case 'cancelled': return 'badge-cancelled'
     case 'completed': return 'badge-completed'
+    // [PERBAIKAN AGEN #3] Badge untuk booking kedaluwarsa.
+    case 'expired': return 'badge-cancelled'
     default: return ''
   }
 }

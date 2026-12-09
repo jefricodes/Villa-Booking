@@ -89,9 +89,9 @@ export async function enforceRateLimit(
 
   const ip = getClientIp(event)
 
-  // Jika IP tidak bisa diidentifikasi (mis. environment test), lewati.
-  if (ip === 'unknown') return
-
+  // [PERBAIKAN AGEN #1] Sebelumnya IP 'unknown' membuat seluruh rate limit
+  // publik dinonaktifkan. Sekarang tetap dihitung sebagai satu bucket bersama
+  // agar endpoint booking/payment/availability tetap terlindungi.
   const allowed = await consumeRateLimit(db, {
     bucket,
     identifier: ip,

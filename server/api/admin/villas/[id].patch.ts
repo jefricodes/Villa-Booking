@@ -2,6 +2,10 @@ import { getD1 } from '../../../utils/d1'
 import { requireAdmin } from '../../../utils/admin-session-auth'
 import { requireSameOrigin } from '../../../utils/admin-security'
 import { readBody, createError, getRouterParam } from 'h3'
+// [PERBAIKAN AGEN #9/#10] Parsing ID ketat + tangkap pelanggaran UNIQUE
+// agar slug duplikat konsekuen menghasilkan 409, bukan 500 mentah.
+import { parseVillaId } from '../../../utils/parse-villa-id'
+import { isD1UniqueConstraintError } from '../../../utils/d1-errors'
 // [PERBAIKAN AGEN] cleanup objek R2 lama saat gambar/galeri diganti
 import { deleteR2ObjectByUrl, getR2KeyFromUrl, normalizeR2Key } from '../../../utils/r2'
 // [PERBAIKAN AGEN] kembalikan kontrak AdminVilla (camelCase), bukan row DB mentah
@@ -60,11 +64,10 @@ export default defineEventHandler(async (event) => {
   requireSameOrigin(event)
   await requireAdmin(event)
 
-  // 2. Ambil & validasi ID villa dari URL parameter
-  const villaId = Number(getRouterParam(event, 'id'))
-  if (!Number.isInteger(villaId) || villaId < 1) {
-    throw createError({ statusCode: 400, statusMessage: 'ID villa tidak valid.' })
-  }
+  // 2. [PERBAIKAN AGEN #9] Ambil & validasi ID villa dari URL parameter.
+  // Number('1e2') === 100 dan Number('0x10') === 16, sehingga endpoint lain
+  // sudah memakai parseVillaId yang ketat. Samakan di sini.
+  const villaId = parseVillaId(getRouterParam(event, 'id'))
 
   // 3. Baca request body
   const body = await readBody<UpdateVillaBody>(event)
@@ -194,46 +197,68 @@ export default defineEventHandler(async (event) => {
 
   bindings.push(villaId)
 
-  const result = await db.prepare(`
-    UPDATE villas
-    SET ${updates.join(', ')}
-    WHERE id = ?
-  `).bind(...bindings).run()
+  // [PERBAIKAN AGEN #10] Cek duplikat di atas bersifat best-effort. Dua request
+  // bersamaan bisa sama-sama lolos, lalu salah satu kena UNIQUE constraint.
+  // Tangkap dan ubah menjadi 409 seperti endpoint create/update villa lain.
+  let result: D1Result
+  try {
+    result = await db.prepare(`
+      UPDATE villas
+      SET ${updates.join(', ')}
+      WHERE id = ?
+    `).bind(...bindings).run()
+  } catch (error) {
+    if (isD1UniqueConstraintError(error)) {
+      throw createError({ statusCode: 409, statusMessage: 'Slug villa sudah digunakan.' })
+    }
+    throw error
+  }
 
   if (result.meta.changes === 0) {
     throw createError({ statusCode: 404, statusMessage: 'Villa tidak ditemukan.' })
   }
 
-  // [PERBAIKAN AGEN] Cleanup R2 (best-effort) setelah DB berhasil di-commit
+  // [PERBAIKAN AGEN #5] Cleanup R2 (best-effort) setelah DB berhasil di-commit.
+  // Bandingkan KEY, bukan string URL mentah: URL proxy (/api/villa-image/...) dan
+  // public URL (https://<host>/...) mereferensikan objek yang sama. Jika dibanding
+  // sebagai string, objek yang masih dipakai bisa terhapus sehingga gambar rusak.
   try {
-    // Bandingkan KEY, bukan string URL: proxy → public URL untuk objek yang sama
-    // tidak boleh menghapus objek yang baru dipakai.
-    if (body.imageUrl !== undefined) {
-      const oldKey = getR2KeyFromUrl(oldVilla.image_url)
-      const newKey = getR2KeyFromUrl(body.imageUrl)
-      if (oldKey && oldKey !== newKey) {
-        await deleteR2ObjectByUrl(event, oldVilla.image_url)
+    let oldGallery: string[] = []
+    try {
+      const parsed: unknown = JSON.parse(oldVilla.gallery_json || '[]')
+      if (Array.isArray(parsed)) {
+        oldGallery = parsed.filter((item): item is string => typeof item === 'string')
       }
+    } catch {
+      oldGallery = []
     }
 
-    if (body.gallery !== undefined) {
-      let oldGallery: string[] = []
-      try {
-        const parsed: unknown = JSON.parse(oldVilla.gallery_json || '[]')
-        if (Array.isArray(parsed)) {
-          oldGallery = parsed.filter((item): item is string => typeof item === 'string')
-        }
-      } catch {
-        oldGallery = []
-      }
+    // Kumpulkan semua URL yang masih dipakai setelah update (gambar utama + galeri).
+    // [PERBAIKAN AGEN #5] Jangan hapus objek lama yang ternyata masih dipakai
+    // sebagai imageUrl baru walaupun tidak tercantum di gallery baru.
+    const newUrls = [
+      ...(body.imageUrl !== undefined ? [body.imageUrl] : []),
+      ...(body.gallery !== undefined ? body.gallery : [])
+    ]
+    const stillUsedKeys = new Set(
+      newUrls
+        .map((url) => getR2KeyFromUrl(url))
+        .filter((key): key is string => key !== null)
+    )
 
-      const stillUsed = new Set<string>(
-        [body.imageUrl, ...body.gallery].filter((url): url is string => typeof url === 'string')
-      )
-      const removed = oldGallery.filter((url) => !stillUsed.has(url))
-      for (const url of removed) {
-        await deleteR2ObjectByUrl(event, url)
-      }
+    // Gambar utama lama: hapus hanya jika key-nya tidak dipakai lagi.
+    const oldImageKey = getR2KeyFromUrl(oldVilla.image_url)
+    if (oldImageKey && !stillUsedKeys.has(oldImageKey)) {
+      await deleteR2ObjectByUrl(event, oldVilla.image_url)
+    }
+
+    // Galeri lama: sama, bandingkan berdasarkan key yang ternormalisasi.
+    const seenKeys = new Set<string>()
+    for (const url of oldGallery) {
+      const key = getR2KeyFromUrl(url)
+      if (!key || stillUsedKeys.has(key) || seenKeys.has(key)) continue
+      seenKeys.add(key)
+      await deleteR2ObjectByUrl(event, url)
     }
   } catch (cleanupError) {
     console.error('[PERBAIKAN AGEN] Gagal cleanup R2 lama:', cleanupError)

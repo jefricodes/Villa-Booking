@@ -23,7 +23,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.9.2",
+    "@cloudflare/vitest-plugin": "^1.11.1",
+    "@cloudflare/workers-types": "^5.20261207.1",
     "@nuxt/test-utils": "^4.4.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.12",

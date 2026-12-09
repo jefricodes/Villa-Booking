@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { PaymentBookingResponse } from '#shared/types/booking'
+
 const route = useRoute()
 
 // Kode booking dikirim sebagai query string dari halaman pembayaran.
@@ -7,8 +9,21 @@ const bookingCode = computed(() => {
   return typeof code === 'string' ? code : ''
 })
 
+// [PERBAIKAN AGEN #5] Jangan langsung mengklaim "Pembayaran Berhasil!"
+// hanya dari query string. Verifikasi status booking ke server dulu.
+const { data: paymentData, pending, error } = await useFetch<PaymentBookingResponse>(
+  () => `/api/payment/${encodeURIComponent(bookingCode.value)}`,
+  { immediate: bookingCode.value.length > 0 }
+)
+
+const isConfirmed = computed(() =>
+  paymentData.value?.data?.status === 'confirmed'
+)
+
 useHead({
-  title: 'Pembayaran Berhasil | VillaStay',
+  title: isConfirmed.value
+    ? 'Pembayaran Berhasil | VillaStay'
+    : 'Status Pembayaran | VillaStay',
 })
 </script>
 
@@ -16,12 +31,33 @@ useHead({
   <main class="success-page">
     <div class="success-container">
       <div class="success-card">
-        <div class="success-icon">✓</div>
+        <!-- [PERBAIKAN AGEN #5] Tampilkan klaim sukses hanya jika server
+             mengonfirmasi status booking = confirmed. -->
+        <template v-if="pending">
+          <div class="success-icon">…</div>
+          <h1>Memverifikasi Pembayaran</h1>
+          <p class="success-subtitle">Mohon tunggu, kami sedang memeriksa status booking Anda.</p>
+        </template>
 
-        <h1>Pembayaran Berhasil!</h1>
-        <p class="success-subtitle">
-          Reservasi villa Anda telah dikonfirmasi. Terima kasih telah memesan dengan VillaStay.
-        </p>
+        <template v-else-if="isConfirmed">
+          <div class="success-icon">✓</div>
+          <h1>Pembayaran Berhasil!</h1>
+          <p class="success-subtitle">
+            Reservasi villa Anda telah dikonfirmasi. Terima kasih telah memesan dengan VillaStay.
+          </p>
+        </template>
+
+        <template v-else>
+          <div class="success-icon pending-icon">!</div>
+          <h1>Status Pembayaran Belum Dikonfirmasi</h1>
+          <p class="success-subtitle">
+            {{
+              error || !bookingCode
+                ? 'Kode booking tidak ditemukan atau tidak valid.'
+                : `Booking ini masih berstatus ${paymentData?.data?.status ?? 'tidak diketahui'}.`
+            }}
+          </p>
+        </template>
 
         <div v-if="bookingCode" class="booking-code-box">
           <span>Kode Booking</span>
@@ -67,6 +103,13 @@ useHead({
   border: 1px solid var(--color-line, #e5e5da);
   border-radius: var(--radius-lg, 26px);
   box-shadow: var(--shadow-md, 0 18px 40px -24px rgba(31, 43, 37, 0.28));
+}
+
+/* [PERBAIKAN AGEN #5] Ikon netral untuk status belum terverifikasi. */
+.pending-icon {
+  color: #8a6514;
+  background: #fdf3d8;
+  box-shadow: 0 0 0 8px rgba(200, 169, 126, 0.16);
 }
 
 .success-icon {

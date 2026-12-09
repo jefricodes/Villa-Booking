@@ -1,10 +1,29 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    // [PERBAIKAN AGEN] package yang terpasang adalah @cloudflare/vitest-plugin,
-    // bukan @cloudflare/vitest. Path lama menyebabkan TS2688.
-    "types": ["node", "@cloudflare/vitest-plugin/types"],
-    "moduleResolution": "bundler"
+    // [PERBAIKAN AGEN] Dependency aktif adalah @cloudflare/vitest-plugin.
+    // Nama lama @cloudflare/vitest-pool-workers sudah tidak terpasang
+    // dan menyebabkan TS2688 bila file ini dipakai untuk typecheck test.
+    "types": ["node", "@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"],
+    "moduleResolution": "bundler",
+    // [PERBAIKAN AGEN] Workers runtime tidak punya DOM. Mengecualikan lib.dom
+    // mencegah konflik deklarasi dengan @cloudflare/workers-types.
+    "lib": ["ESNext"],
+    "skipLibCheck": true,
+    // [PERBAIKAN AGEN] Root tsconfig hanya berisi project references, sehingga
+    // alias '#shared' tidak diwariskan. Petakan ulang sesuai Nuxt 4.
+    "paths": {
+      "#shared": ["./shared"],
+      "#shared/*": ["./shared/*"]
+    },
+    "module": "ESNext"
   },
-  "include": ["tests/**/*.ts", "vitest.config.ts"]
+  "include": [
+    "tests/**/*.ts",
+    "server/**/*.test.ts",
+    "vitest.config.ts",
+    // [PERBAIKAN AGEN] Deklarasi `import.meta.dev` (disuntik Nuxt) agar
+    // typecheck mandiri tidak menganggap properti tersebut tidak ada.
+    "types/nuxt-import-meta.d.ts"
+  ]
 }

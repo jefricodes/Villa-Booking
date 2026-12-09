@@ -8,13 +8,13 @@ import type { VillaDetailApiResponse } from '#shared/types/villa-api'
 const route = useRoute()
 const slug = computed(() => String(route.params.slug ?? ''))
 
-// ✅ PERBAIKAN 2: Tambahkan 'key' eksplisit untuk caching yang lebih baik di Nuxt
+// [PERBAIKAN AGEN #6] Jangan pakai `key` statis dari slug awal. Nuxt dapat
+// memakai ulang komponen saat pindah /villas/nusa -> /villas/senja; key lama
+// akan menimpa cache villa sebelumnya dengan data villa baru. Biarkan Nuxt
+// membuat cache key default dari URL fungsi yang reaktif di bawah.
 const { data: villaResponse, pending, error } = await useFetch<VillaDetailApiResponse>(
-  () => `/api/villas/by-slug/${encodeURIComponent(slug.value)}`,
-  {
-    key: `villa-detail-${slug.value}`,
-    // lazy: false (default) memastikan data di-fetch sebelum render untuk SEO yang baik
-  }
+  () => `/api/villas/by-slug/${encodeURIComponent(slug.value)}`
+  // lazy: false (default) memastikan data di-fetch sebelum render untuk SEO yang baik
 )
 
 const villa = computed(() => villaResponse.value?.data)
