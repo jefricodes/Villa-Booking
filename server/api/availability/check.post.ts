@@ -4,6 +4,8 @@ import { getD1 } from '../../utils/d1'
 import { validateBookingDates } from '../../utils/booking-validation'
 // [PERBAIKAN AGEN] rate limit endpoint publik
 import { enforceRateLimit } from '../../utils/public-rate-limit'
+// [PERBAIKAN AGEN #3] Bersihkan booking pending kedaluwarsa sebelum cek overlap.
+import { expireStalePendingBookings } from '../../utils/booking-expiry'
 
 // ======================================
 // 1. VALIDASI TANGGAL (Format YYYY-MM-DD)
@@ -94,6 +96,9 @@ export default defineEventHandler(async (event) => {
   // ==================================
   // 6. MEMERIKSA BENTROK D1
   // ==================================
+  // [PERBAIKAN AGEN #3] Pending lama tidak boleh dihitung sebagai bentrok.
+  await expireStalePendingBookings(db)
+
   const conflict = await db
     .prepare(`
       SELECT id FROM bookings

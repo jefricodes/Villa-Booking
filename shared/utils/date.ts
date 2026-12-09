@@ -40,5 +40,19 @@ export function isValidTimeZone(timezone: string | null | undefined): boolean {
   }
 }
 
+/**
+ * [PERBAIKAN AGEN #7] Tambah N hari pada tanggal YYYY-MM-DD memakai UTC
+ * agar tidak bergeser mengikuti timezone lokal browser/runtime.
+ */
+export function addDaysToDateString(date: string, days: number): string {
+  const result = new Date(`${date}T00:00:00Z`)
+  result.setUTCDate(result.getUTCDate() + days)
+
+  const year = result.getUTCFullYear()
+  const month = String(result.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(result.getUTCDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 /** Timezone default villa (WITA). Bisa diganti bila ada villa di zona lain. */
 export const DEFAULT_VILLA_TIMEZONE = 'Asia/Makassar'

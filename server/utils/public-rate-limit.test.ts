@@ -1,3 +1,7 @@
+// [PERBAIKAN AGEN] Deklarasi tipe `cloudflare:test` tidak termasuk dalam tsconfig Nuxt.
+// Triple-slash reference ini membuat `nuxi typecheck` mengenal modul tersebut
+// tanpa mengubah konfigurasi TypeScript global proyek.
+/// <reference types="@cloudflare/vitest-plugin/types" />
 import { describe, it, expect } from 'vitest'
 import { env } from 'cloudflare:test'
 

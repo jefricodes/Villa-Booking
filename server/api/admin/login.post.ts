@@ -25,6 +25,9 @@ import {
   getClientIp,
   consumeLoginAttempt,
   clearLoginAttempts,
+  // [PERBAIKAN AGEN #7] Samakan timing antara email tidak ada / nonaktif
+  // dengan email benar agar tidak terjadi user enumeration lewat latency.
+  runDummyPasswordVerification,
 } from '../../utils/login-rate-limit'
 
 // Validasi data yang dikirim dari halaman login.
@@ -82,7 +85,10 @@ export default defineEventHandler(async (event) => {
   )
 
   // Pesan dibuat umum agar tidak membocorkan keberadaan email.
+  // [PERBAIKAN AGEN #7] Tetap jalankan PBKDF2 walau admin tidak ditemukan
+  // agar waktu respons tidak lebih cepat (timing side-channel).
   if (!admin || admin.is_active !== 1) {
+    await runDummyPasswordVerification(password)
     throw createError({
       statusCode: 401,
       statusMessage: 'Email atau password salah.',

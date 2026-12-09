@@ -3,6 +3,8 @@ import { bookingCreateSchema, calculateNights, validateBookingDates } from '../u
 import { getD1 } from '../utils/d1'
 // [PERBAIKAN AGEN] rate limit endpoint publik
 import { enforceRateLimit } from '../utils/public-rate-limit'
+// [PERBAIKAN AGEN #3]_expired booking sebelum cek overlap
+import { expireStalePendingBookings } from '../utils/booking-expiry'
 
 import {
   sendTelegramNotification,
@@ -103,6 +105,10 @@ export default defineEventHandler(async (event) => {
     .toUpperCase()}`
 
   const now = new Date().toISOString()
+
+  // [PERBAIKAN AGEN #3]Expired-kan booking pending lama agar tidak memblokir
+  // tanggal yang sebenarnya sudah tidak aktif.
+  await expireStalePendingBookings(db)
 
   // 8. ✅ ATOMIC INSERT: Satu statement untuk cek overlap + villa aktif + harga cocok + insert
   // Menggunakan CTE (WITH clause) untuk menghindari duplikasi parameter

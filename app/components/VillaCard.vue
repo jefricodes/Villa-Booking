@@ -105,23 +105,29 @@ const remainingAmenitiesCount = computed(() => {
 
 <style scoped>
 .villa-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   overflow: hidden;
-  background: white;
-  border: 1px solid #e9eee9;
-  border-radius: 14px;
-  transition: transform 0.25s, box-shadow 0.25s;
+  background: var(--color-surface, #fffdf9);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-md, 18px);
+  transition: transform var(--duration, 0.28s) var(--ease, ease),
+    box-shadow var(--duration, 0.28s) var(--ease, ease),
+    border-color var(--duration, 0.28s) var(--ease, ease);
 }
 
 .villa-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 14px 35px rgba(24, 61, 50, 0.09);
+  transform: translateY(-6px);
+  border-color: var(--color-line-strong, #d3d5c8);
+  box-shadow: var(--shadow-md, 0 18px 40px -24px rgba(31, 43, 37, 0.28));
 }
 
 .villa-image {
   position: relative;
-  height: 230px;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: #e8eee9;
+  background: var(--color-sage, #edf1e9);
 }
 
 .villa-image img {
@@ -129,7 +135,7 @@ const remainingAmenitiesCount = computed(() => {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.4s;
+  transition: transform 0.7s var(--ease, ease);
 }
 
 .villa-card:hover .villa-image img {
@@ -138,115 +144,154 @@ const remainingAmenitiesCount = computed(() => {
 
 .villa-capacity {
   position: absolute;
-  right: 14px;
+  left: 14px;
   bottom: 14px;
-  padding: 8px 12px;
-  color: #183d32;
-  background: white;
-  border-radius: 6px;
-  font-size: 11px;
+  padding: 7px 12px;
+  color: var(--color-primary, #1b3a31);
+  background: rgba(255, 253, 249, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: var(--radius-pill, 999px);
+  font-size: 10.5px;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05); /* PERUBAHAN: Tambah sedikit shadow agar lebih terbaca */
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(31, 43, 37, 0.05));
 }
 
 .villa-content {
-  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 22px 22px 24px;
 }
 
 .villa-location {
-  color: #967045; /* PERUBAHAN: Sedikit lebih gelap dari #a18360 agar kontras lebih baik */
-  font-size: 11px;
+  margin: 0;
+  color: var(--color-accent, #a9814f);
+  font-size: 10.5px;
   text-transform: uppercase;
-  letter-spacing: 1px;
-  font-weight: 600;
+  letter-spacing: 0.16em;
+  font-weight: 700;
 }
 
 .villa-content h3 {
-  margin: 8px 0;
-  font-family: Georgia, serif;
-  font-size: 25px;
-  color: #183d32;
+  margin: 8px 0 10px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(22px, 2.4vw, 26px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
-/* PERUBAHAN 9: Readability & Contrast */
 .villa-description {
-  min-height: 58px;
-  color: #556058; /* Diubah dari #768078 (lebih gelap = kontras lebih baik di background putih) */
-  font-size: 14px; /* Diubah dari 13px agar lebih mudah dibaca */
-  line-height: 1.6;
+  margin: 0;
+  color: var(--color-muted, #6b766f);
+  font-size: 14px;
+  line-height: 1.65;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .villa-details {
   display: flex;
-  gap: 15px;
-  padding: 15px 0;
-  color: #4a5950; /* Diubah dari #56655c agar sedikit lebih tegas */
-  font-size: 13px; /* Diubah dari 12px */
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 16px;
+  padding: 16px 0;
+  color: #46554b;
+  font-size: 12.5px;
   font-weight: 500;
-  border-bottom: 1px solid #edf0ec;
+  border-bottom: 1px solid var(--color-line, #e5e5da);
 }
 
 .villa-amenities {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 15px 0;
+  gap: 6px;
+  margin: 14px 0 18px;
 }
 
 .amenity {
   padding: 6px 10px;
-  background: #f1f5f1;
-  border-radius: 6px;
-  font-size: 11px; /* Diubah dari 10px (10px terlalu kecil untuk standar readability modern) */
-  color: #3a5245; /* Diubah dari #476253 agar lebih kontras */
-  font-weight: 500;
+  background: var(--color-sage, #edf1e9);
+  border-radius: var(--radius-pill, 999px);
+  font-size: 11px;
+  color: #3c5044;
+  font-weight: 600;
 }
 
-/* PERUBAHAN 10: Style untuk teks "+ X lainnya" */
 .amenity-more {
   padding: 6px 10px;
-  background: #e8f0e9;
-  border-radius: 6px;
+  background: #efe7d9;
+  border-radius: var(--radius-pill, 999px);
   font-size: 11px;
-  color: #183d32;
-  font-weight: 600;
+  color: #7d5c33;
+  font-weight: 700;
 }
 
 .villa-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 18px;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line, #e5e5da);
 }
 
 .villa-price strong {
   display: block;
-  color: #183d32;
-  font-size: 18px; /* Diubah dari 16px agar harga lebih menonjol (hierarchy) */
-  font-weight: 700;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
-/* PERUBAHAN 11: Readability & Contrast */
 .villa-price span {
-  color: #6b7a70; /* Diubah dari #89918b (lebih gelap agar tidak terlalu pudar) */
-  font-size: 12px; /* Diubah dari 11px */
+  color: var(--color-muted, #6b766f);
+  font-size: 11px;
+  letter-spacing: 0.04em;
 }
 
 .villa-button {
-  padding: 12px 16px; /* Diperbesar sedikit area kliknya */
-  background: #183d32;
-  color: white;
-  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 10px 16px;
+  background: var(--color-primary, #1b3a31);
+  color: #fff;
+  border-radius: var(--radius-pill, 999px);
   text-decoration: none;
-  font-size: 12px; /* Diubah dari 11px */
+  font-size: 12px;
   font-weight: 600;
-  transition: background 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+  transition: background var(--duration, 0.28s) var(--ease, ease),
+    transform var(--duration, 0.28s) var(--ease, ease);
 }
 
-/* PERUBAHAN 12: Tambahkan hover state untuk feedback visual yang baik */
 .villa-button:hover {
-  background: #0f2820;
+  background: var(--color-primary-deep, #122820);
   transform: translateY(-1px);
+}
+
+@media (max-width: 420px) {
+  .villa-content {
+    padding: 18px;
+  }
+
+  .villa-content h3 {
+    font-size: 22px;
+  }
+
+  .villa-button {
+    padding: 9px 13px;
+    font-size: 11px;
+  }
 }
 </style>

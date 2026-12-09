@@ -222,62 +222,73 @@ html {
    STATES (Loading, Error, Empty)
 ================================= */
 .villa-state {
-  min-height: 250px;
+  min-height: 260px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 16px;
-  padding: 40px;
-  background: white;
-  border: 1px solid #e9eee9;
-  border-radius: 12px;
+  padding: 48px 32px;
+  background: var(--color-surface, #fffdf9);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-lg, 26px);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(31, 43, 37, 0.05));
   text-align: center;
 }
 
 .villa-state p {
-  color: #556058; /* ✅ PERBAIKAN 2: Kontras ditingkatkan */
+  margin: 0;
+  color: var(--color-muted, #6b766f);
   font-size: 14px;
   line-height: 1.7;
 }
 
 .villa-error h3 {
-  color: #a52d2d;
-  font-family: Georgia, serif;
+  margin: 0;
+  color: var(--color-danger, #a8322a);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 24px;
+  font-weight: 500;
 }
 
 .retry-button {
-  padding: 12px 24px;
-  color: white;
-  background: #183d32;
+  min-height: 46px;
+  padding: 12px 26px;
+  color: #fff;
+  background: var(--color-primary, #1b3a31);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-pill, 999px);
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background var(--duration, 0.28s) var(--ease, ease),
+    transform var(--duration, 0.28s) var(--ease, ease);
 }
 
 .retry-button:hover {
-  background: #0f2820;
+  background: var(--color-primary-deep, #122820);
+  transform: translateY(-1px);
 }
 
 .empty-villas {
-  padding: 60px 20px;
-  background: white;
-  border: 1px dashed #cbd8cd;
-  border-radius: 12px;
+  padding: 64px 24px;
+  background: var(--color-surface, #fffdf9);
+  border: 1px dashed var(--color-line-strong, #d3d5c8);
+  border-radius: var(--radius-lg, 26px);
   text-align: center;
 }
 
 .empty-villas h3 {
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: 20px;
-  margin-bottom: 8px;
+  margin: 0 0 10px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 24px;
+  font-weight: 500;
 }
 
 .empty-villas p {
-  color: #556058; /* ✅ PERBAIKAN 2: Kontras ditingkatkan */
+  margin: 0 auto;
+  max-width: 46ch;
+  color: var(--color-muted, #6b766f);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -286,154 +297,206 @@ html {
    HERO SECTION
 ================================= */
 .hero {
-  padding: 75px 24px 90px;
-  background: #f5f6f0;
+  position: relative;
+  padding: clamp(56px, 8vw, 96px) 0 clamp(64px, 9vw, 108px);
+  overflow: hidden;
+  background:
+    radial-gradient(80% 70% at 100% 0%, rgba(200, 169, 126, 0.14) 0%, transparent 60%),
+    radial-gradient(60% 60% at 0% 100%, rgba(27, 58, 49, 0.05) 0%, transparent 65%),
+    var(--color-background, #faf6ef);
 }
 
 .hero-container {
-  max-width: 1200px;
+  position: relative;
+  max-width: 1240px;
   margin: auto;
+  padding-inline: var(--gutter, 24px);
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.02fr 0.98fr;
   align-items: center;
-  gap: 65px;
+  gap: clamp(36px, 6vw, 72px);
 }
 
 .eyebrow {
-  color: #967045; 
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-accent, #a9814f);
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 2px;
+  letter-spacing: 0.22em;
+  line-height: 1.4;
 }
 
 .hero-content h1 {
-  margin: 25px 0;
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: clamp(42px, 5vw, 67px);
-  line-height: 1.12;
+  margin: 22px 0 20px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(42px, 5.6vw, 72px);
+  line-height: 1.03;
+  letter-spacing: -0.02em;
   font-weight: 500;
+  text-wrap: balance;
 }
 
 .hero-content h1 span,
 .section-heading h2 span,
 .facilities-heading h2 span {
-  color: #967045; 
+  color: var(--color-accent, #a9814f);
   font-style: italic;
 }
 
 .hero-content > p {
-  max-width: 480px;
-  color: #556058; 
-  font-size: 16px; 
+  max-width: 46ch;
+  margin: 0;
+  color: var(--color-muted, #6b766f);
+  font-size: clamp(15px, 1.6vw, 17px);
   line-height: 1.8;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px; 
-  margin-top: 30px;
+  gap: 12px;
+  margin-top: 32px;
 }
 
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 14px 28px;
-  border-radius: 8px;
+  min-height: 50px;
+  padding: 14px 26px;
+  border-radius: var(--radius-pill, 999px);
   font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.01em;
   text-decoration: none;
-  transition: all 0.2s ease;
-  font-size: 15px;
+  transition: background var(--duration, 0.28s) var(--ease, ease),
+    color var(--duration, 0.28s) var(--ease, ease),
+    transform var(--duration, 0.28s) var(--ease, ease),
+    box-shadow var(--duration, 0.28s) var(--ease, ease);
 }
 
 .button-primary {
-  background: #183d32;
-  color: white;
+  background: var(--color-primary, #1b3a31);
+  color: #fff;
+  box-shadow: 0 14px 30px -18px rgba(18, 40, 32, 0.7);
 }
 
 .button-primary:hover {
-  background: #0f2820;
+  background: var(--color-primary-deep, #122820);
+  transform: translateY(-2px);
+  box-shadow: 0 20px 34px -18px rgba(18, 40, 32, 0.7);
 }
 
 .button-outline {
   background: transparent;
-  color: #183d32;
-  border: 2px solid #183d32;
+  color: var(--color-primary, #1b3a31);
+  border: 1px solid var(--color-line-strong, #d3d5c8);
 }
 
 .button-outline:hover {
-  background: #183d32;
-  color: white;
+  background: var(--color-surface, #fffdf9);
+  border-color: var(--color-primary, #1b3a31);
+  transform: translateY(-2px);
 }
 
 .hero-statistics {
   display: flex;
-  gap: 40px;
-  margin-top: 55px;
+  gap: clamp(20px, 4vw, 44px);
+  max-width: 480px;
+  margin-top: clamp(32px, 5vw, 52px);
+  padding-top: 26px;
+  border-top: 1px solid var(--color-line, #e5e5da);
 }
 
 .hero-statistics div {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .hero-statistics strong {
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: 25px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(23px, 2.4vw, 28px);
+  font-weight: 500;
+  line-height: 1.1;
 }
 
 .hero-statistics span {
-  color: #556058;
-  font-size: 12px;
-  font-weight: 500;
+  color: var(--color-muted, #6b766f);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .hero-image {
   position: relative;
-  height: 510px;
-  border-radius: 150px 12px 12px 12px;
+  height: clamp(360px, 45vw, 540px);
   overflow: hidden;
+  border-radius: 140px var(--radius-lg, 26px) var(--radius-lg, 26px) var(--radius-lg, 26px);
+  box-shadow: var(--shadow-lg, 0 40px 80px -40px rgba(18, 40, 32, 0.35));
+  isolation: isolate;
+}
+
+.hero-image::after {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 126px var(--radius-sm, 12px) var(--radius-sm, 12px) var(--radius-sm, 12px);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .hero-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.9s var(--ease, ease);
+}
+
+.hero-image:hover img {
+  transform: scale(1.035);
 }
 
 .image-label {
   position: absolute;
-  bottom: 25px;
-  left: 25px;
-  padding: 15px 20px;
-  background: white;
-  border-radius: 8px;
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: 14px;
+  bottom: 24px;
+  left: 24px;
+  z-index: 2;
+  padding: 12px 18px;
+  background: rgba(255, 253, 249, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: var(--radius-pill, 999px);
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-sans, sans-serif);
+  font-size: 12px;
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  letter-spacing: 0.03em;
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(31, 43, 37, 0.05));
 }
 
 .image-label span {
-  color: #967045;
+  color: var(--color-accent, #a9814f);
 }
 
 /* =================================
    VILLA SECTION
 ================================= */
 .villa-section {
-  padding: 100px 24px;
-  background: #fbfaf7;
+  padding: clamp(64px, 9vw, 110px) 0;
+  background: var(--color-background, #faf6ef);
 }
 
 .section-container {
-  max-width: 1200px;
+  max-width: 1240px;
   margin: auto;
+  padding-inline: var(--gutter, 24px);
 }
 
 .section-heading {
@@ -441,85 +504,105 @@ html {
   align-items: flex-end;
   justify-content: space-between;
   gap: 40px;
-  margin-bottom: 40px;
+  margin-bottom: clamp(28px, 4vw, 46px);
 }
 
 .section-heading h2,
 .facilities-heading h2 {
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: clamp(32px, 4vw, 46px);
+  margin: 12px 0 0;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(32px, 4.4vw, 50px);
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .section-heading > p {
-  max-width: 350px;
-  color: #556058; 
-  font-size: 15px; 
+  max-width: 36ch;
+  margin: 0;
+  color: var(--color-muted, #6b766f);
+  font-size: 15px;
   line-height: 1.8;
 }
 
 .villa-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 30px; 
+  gap: clamp(18px, 2.5vw, 30px);
 }
 
 /* =================================
    FACILITIES SECTION
 ================================= */
 .facilities-section {
-  padding: 95px 24px;
-  background: #f2f5f0;
+  padding: clamp(64px, 9vw, 110px) 0;
+  background: var(--color-surface-alt, #f3f1e9);
+  border-top: 1px solid rgba(31, 43, 37, 0.05);
+  border-bottom: 1px solid rgba(31, 43, 37, 0.05);
 }
 
 .facilities-heading {
-  max-width: 600px;
-  margin: 0 auto 50px;
+  max-width: 640px;
+  margin: 0 auto clamp(32px, 5vw, 54px);
   text-align: center;
 }
 
 .facilities-heading p {
-  color: #556058; 
+  margin: 14px auto 0;
+  max-width: 52ch;
+  color: var(--color-muted, #6b766f);
+  font-size: 15px;
   line-height: 1.8;
-  font-size: 15px; 
 }
 
 .facilities-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px; 
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 22px);
 }
 
 .facility-card {
-  padding: 32px; 
-  background: white;
-  border: 1px solid #e0e8e0; 
-  border-radius: 12px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  padding: clamp(22px, 3vw, 30px);
+  background: var(--color-surface, #fffdf9);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-md, 18px);
+  transition: transform var(--duration, 0.28s) var(--ease, ease),
+    box-shadow var(--duration, 0.28s) var(--ease, ease),
+    border-color var(--duration, 0.28s) var(--ease, ease);
 }
 
 .facility-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 8px 20px rgba(24, 61, 50, 0.06);
+  border-color: var(--color-line-strong, #d3d5c8);
+  box-shadow: var(--shadow-md, 0 18px 40px -24px rgba(31, 43, 37, 0.28));
 }
 
 .facility-icon {
-  font-size: 32px; 
-  margin-bottom: 16px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 18px;
+  background: var(--color-sage, #edf1e9);
+  border-radius: 14px;
+  font-size: 22px;
+  line-height: 1;
 }
 
 .facility-card h3 {
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: 20px; 
-  margin-bottom: 12px;
+  margin: 0 0 8px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 21px;
+  font-weight: 500;
 }
 
 .facility-card p {
-  color: #556058; 
-  font-size: 14px; 
+  margin: 0;
+  color: var(--color-muted, #6b766f);
+  font-size: 14px;
   line-height: 1.7;
 }
 
@@ -527,100 +610,164 @@ html {
    BOOKING SECTION
 ================================= */
 .booking-section {
-  margin: 80px 24px;
-  padding: 80px 25px; 
-  background: #183d32;
-  border-radius: 16px; 
+  position: relative;
+  margin: clamp(48px, 7vw, 80px) var(--gutter, 24px);
+  padding: clamp(56px, 8vw, 96px) 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 120% at 85% 0%, #2c5948 0%, transparent 55%),
+    var(--color-primary, #1b3a31);
+  border-radius: var(--radius-lg, 26px);
   text-align: center;
 }
 
+.booking-section::before {
+  content: "";
+  position: absolute;
+  top: -180px;
+  right: -140px;
+  width: 420px;
+  height: 420px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.booking-section::after {
+  content: "";
+  position: absolute;
+  bottom: -220px;
+  left: -160px;
+  width: 420px;
+  height: 420px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
 .booking-content {
-  max-width: 650px;
+  position: relative;
+  z-index: 1;
+  max-width: 660px;
   margin: auto;
 }
 
+.booking-content .eyebrow {
+  color: #dcc9ad;
+}
+
 .booking-content h2 {
-  color: white;
-  font-family: Georgia, serif;
-  font-size: clamp(36px, 5vw, 52px);
+  margin: 14px 0 16px;
+  color: #fff;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(34px, 5vw, 54px);
   font-weight: 500;
-  margin-bottom: 16px;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .booking-content > p {
-  color: #d4e0d9; 
-  font-size: 16px; 
+  max-width: 52ch;
+  margin: 0 auto 30px;
+  color: #c8d6cd;
+  font-size: 16px;
   line-height: 1.8;
-  margin-bottom: 30px;
 }
 
 .button-light {
-  display: inline-block;
-  padding: 16px 32px;
-  color: #183d32;
-  background: white;
-  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 15px 28px;
+  color: var(--color-primary, #1b3a31);
+  background: #f8f4ec;
+  border-radius: var(--radius-pill, 999px);
   font-weight: 700;
+  font-size: 14px;
   text-decoration: none;
-  transition: all 0.2s ease;
+  box-shadow: 0 18px 36px -22px rgba(0, 0, 0, 0.6);
+  transition: background var(--duration, 0.28s) var(--ease, ease),
+    transform var(--duration, 0.28s) var(--ease, ease);
 }
 
 .button-light:hover {
-  background: #f0f0f0;
+  background: #fff;
   transform: translateY(-2px);
 }
 
 /* =================================
    RESPONSIVE
 ================================= */
-@media (max-width: 950px) {
+@media (max-width: 960px) {
   .hero-container {
     grid-template-columns: 1fr;
-    gap: 35px;
+    gap: 38px;
   }
+
   .hero-image {
-    height: 400px;
+    height: clamp(300px, 55vw, 460px);
   }
-  .villa-grid, .facilities-grid {
+
+  .villa-grid,
+  .facilities-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .hero {
-    padding-top: 50px;
+    padding-top: 48px;
   }
+
   .hero-image {
     height: 300px;
-    border-radius: 80px 10px 10px 10px;
+    border-radius: 80px var(--radius-md, 18px) var(--radius-md, 18px) var(--radius-md, 18px);
   }
+
+  .hero-image::after {
+    border-radius: 68px 10px 10px 10px;
+  }
+
   .hero-statistics {
-    gap: 20px;
+    justify-content: space-between;
+    gap: 16px;
   }
+
   .hero-statistics strong {
-    font-size: 21px;
+    font-size: 22px;
   }
+
+  .hero-statistics span {
+    font-size: 10px;
+  }
+
   .section-heading {
     flex-direction: column;
     align-items: flex-start;
-    gap: 15px;
+    gap: 16px;
   }
-  .villa-grid, .facilities-grid {
+
+  .villa-grid,
+  .facilities-grid {
     grid-template-columns: 1fr;
   }
+
   .booking-section {
-    margin: 45px 16px;
-    padding: 50px 20px;
+    margin: 48px 16px;
+    padding: 52px 20px;
+    border-radius: 20px;
   }
 }
 
-/* Loading Spinner (jika belum ada di global CSS) */
+/* Loading Spinner */
 .loading-spinner {
   display: inline-block;
-  width: 24px;
-  height: 24px;
-  border: 3px solid rgba(24, 61, 50, 0.2);
-  border-top-color: #183d32;
+  width: 26px;
+  height: 26px;
+  border: 3px solid rgba(27, 58, 49, 0.18);
+  border-top-color: var(--color-primary, #1b3a31);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }

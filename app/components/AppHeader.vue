@@ -90,129 +90,164 @@ const closeMenu = () => {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(255, 255, 255, 0.96);
-  border-bottom: 1px solid #e9eee9;
-  backdrop-filter: blur(12px);
+  background: rgba(250, 246, 239, 0.86);
+  border-bottom: 1px solid rgba(31, 43, 37, 0.07);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
 .header-container {
-  max-width: 1200px;
-  min-height: 78px;
+  max-width: 1240px;
+  min-height: 76px;
   margin: auto;
-  padding: 0 24px;
+  padding: 0 var(--gutter, 24px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 20px;
 }
+
+/* ---------- Brand ---------- */
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   text-decoration: none;
-  color: #183d32;
+  color: var(--color-primary, #1b3a31);
+  flex-shrink: 0;
 }
 
 .brand-icon {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
-  background: #183d32;
-  color: white;
-  border-radius: 10px;
-  font-family: Georgia, serif;
-  font-size: 23px;
+  background: var(--color-primary, #1b3a31);
+  color: #fff;
+  border-radius: 13px;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 22px;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
 .brand-name {
   font-weight: 800;
-  letter-spacing: 1px;
-  font-size: 17px;
+  letter-spacing: 0.13em;
+  font-size: 16px;
+  line-height: 1;
 }
 
 .brand-name span {
-  font-weight: 400;
-  color: #9a7955;
+  font-weight: 500;
+  color: var(--color-accent, #a9814f);
 }
+
+/* ---------- Navigation ---------- */
 
 .navigation {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius-pill, 999px);
 }
 
 .navigation a {
-  color: #59665e;
+  position: relative;
+  padding: 9px 14px;
+  color: #56635b;
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
-  transition: color 0.2s;
-  position: relative;
+  border-radius: var(--radius-pill, 999px);
+  transition: color var(--duration, 0.28s) var(--ease, ease),
+    background var(--duration, 0.28s) var(--ease, ease);
 }
 
 .navigation a:hover {
-  color: #967045;
+  color: var(--color-primary, #1b3a31);
+  background: rgba(27, 58, 49, 0.06);
 }
 
 .navigation a::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 0;
-  width: 0;
-  height: 2px;
-  background: #967045;
-  transition: width 0.2s ease;
+  display: none;
 }
 
-.navigation a:hover::after {
-  width: 100%;
-}
+/* ---------- Header CTA ---------- */
 
 .header-booking {
-  padding: 13px 20px;
-  background: #183d32;
-  color: white;
-  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 11px 20px;
+  background: var(--color-primary, #1b3a31);
+  color: #fff;
+  border-radius: var(--radius-pill, 999px);
   text-decoration: none;
   font-size: 13px;
   font-weight: 600;
-  transition: all 0.2s ease;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px -14px rgba(18, 40, 32, 0.6);
+  transition: background var(--duration, 0.28s) var(--ease, ease),
+    transform var(--duration, 0.28s) var(--ease, ease),
+    box-shadow var(--duration, 0.28s) var(--ease, ease);
 }
 
 .header-booking:hover {
-  background: #0f2820;
+  background: var(--color-primary-deep, #122820);
   transform: translateY(-1px);
+  box-shadow: 0 16px 28px -16px rgba(18, 40, 32, 0.65);
 }
+
+/* ---------- Mobile toggle ---------- */
 
 .menu-toggle {
   display: none;
-  border: 0;
-  background: none;
-  color: #183d32;
-  font-size: 25px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: 13px;
+  background: var(--color-surface, #fffdf9);
+  color: var(--color-primary, #1b3a31);
+  font-size: 19px;
+  line-height: 1;
   cursor: pointer;
+  transition: background var(--duration, 0.28s) var(--ease, ease);
 }
 
-@media (max-width: 760px) {
+.menu-toggle:hover {
+  background: var(--color-sage, #edf1e9);
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 900px) {
   .header-container {
     min-height: 68px;
+    gap: 10px;
   }
 
   .navigation {
-    display: none;
     position: absolute;
-    top: 68px;
+    top: 100%;
     left: 0;
     right: 0;
+    display: none;
     flex-direction: column;
     align-items: stretch;
-    gap: 0;
-    padding: 12px 24px;
-    background: white;
-    border-bottom: 1px solid #e9eee9;
+    gap: 2px;
+    padding: 10px var(--gutter, 20px) 18px;
+    background: var(--color-surface, #fffdf9);
+    border-bottom: 1px solid var(--color-line, #e5e5da);
+    border-radius: 0 0 18px 18px;
+    box-shadow: 0 28px 48px -32px rgba(18, 40, 32, 0.45);
+    animation: nav-in 0.24s var(--ease, ease);
   }
 
   .navigation.is-open {
@@ -220,19 +255,48 @@ const closeMenu = () => {
   }
 
   .navigation a {
-    padding: 14px 0;
+    padding: 14px 12px;
+    border-radius: 10px;
+    font-size: 15px;
   }
 
-  .navigation a::after {
+  .navigation a + a {
+    border-top: 1px solid rgba(31, 43, 37, 0.06);
+  }
+
+  .header-booking {
+    display: inline-flex;
+    min-height: 40px;
+    margin-left: auto;
+    padding: 9px 14px;
+    font-size: 12px;
+  }
+
+  .menu-toggle {
+    display: grid;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .brand-name {
     display: none;
   }
 
   .header-booking {
-    display: none;
+    padding: 9px 12px;
+    font-size: 11px;
   }
+}
 
-  .menu-toggle {
-    display: block;
+@keyframes nav-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 </style>

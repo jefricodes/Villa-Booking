@@ -137,211 +137,230 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* ✅ PERBAIKAN 5: Styling disesuaikan dengan brand VillaStay */
-
 .dashboard {
-  padding: 40px 32px;
-  background: #f5f6f0;
   min-height: 100vh;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding: clamp(24px, 4vw, 40px) var(--gutter, 24px);
+  background: var(--color-background, #faf6ef);
 }
 
 .dashboard-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: flex-end;
+  flex-wrap: wrap;
   gap: 24px;
-  margin-bottom: 40px;
+  margin-bottom: clamp(24px, 4vw, 36px);
   padding-bottom: 24px;
-  border-bottom: 1px solid #e9eee9;
+  border-bottom: 1px solid var(--color-line, #e5e5da);
 }
 
-/* Eyebrow label */
 .eyebrow {
   display: inline-block;
-  color: #967045;
+  margin-bottom: 8px;
+  color: var(--color-accent, #a9814f);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 2px;
-  margin-bottom: 8px;
+  letter-spacing: 0.2em;
 }
 
 .dashboard-header h1 {
   margin: 0 0 8px;
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: 32px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(30px, 4vw, 38px);
   font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .dashboard-header p {
   margin: 0;
-  color: #556058;
+  color: var(--color-muted, #6b766f);
   font-size: 14px;
 }
 
-/* Action buttons */
 .dashboard-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .action-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   padding: 10px 18px;
-  border-radius: 8px;
+  border-radius: var(--radius-pill, 999px);
   background: transparent;
-  color: #183d32;
-  border: 2px solid #183d32;
+  color: var(--color-primary, #1b3a31);
+  border: 1px solid var(--color-line-strong, #d3d5c8);
   text-decoration: none;
   font-size: 13px;
   font-weight: 600;
-  transition: all 0.2s ease;
+  white-space: nowrap;
+  transition: background var(--duration, 0.28s) var(--ease, ease),
+    border-color var(--duration, 0.28s) var(--ease, ease),
+    transform var(--duration, 0.28s) var(--ease, ease);
 }
 
 .action-link:hover {
-  background: #183d32;
-  color: white;
+  background: var(--color-surface, #fffdf9);
+  border-color: var(--color-primary, #1b3a31);
+  transform: translateY(-1px);
 }
 
 .action-link-primary {
-  background: #183d32;
-  color: white;
+  background: var(--color-primary, #1b3a31);
+  border-color: var(--color-primary, #1b3a31);
+  color: #fff;
+  box-shadow: 0 12px 24px -16px rgba(18, 40, 32, 0.7);
 }
 
 .action-link-primary:hover {
-  background: #0f2820;
-  border-color: #0f2820;
+  background: var(--color-primary-deep, #122820);
+  border-color: var(--color-primary-deep, #122820);
 }
 
 .logout-button {
+  min-height: 44px;
   padding: 10px 18px;
-  border: none;
-  border-radius: 8px;
-  background: #a52d2d;
-  color: white;
+  border: 1px solid #f0cccc;
+  border-radius: var(--radius-pill, 999px);
+  background: #fff0f0;
+  color: var(--color-danger, #a8322a);
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
-  transition: background 0.2s ease;
+  transition: background var(--duration, 0.28s) var(--ease, ease);
 }
 
 .logout-button:hover {
-  background: #8b2424;
+  background: #fbe3e3;
 }
 
-/* Loading state */
 .loading-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 16px;
-  padding: 60px 20px;
+  padding: 64px 24px;
+  background: var(--color-surface, #fffdf9);
+  border: 1px dashed var(--color-line-strong, #d3d5c8);
+  border-radius: var(--radius-lg, 26px);
   text-align: center;
 }
 
 .loading-state p {
-  color: #556058;
+  margin: 0;
+  color: var(--color-muted, #6b766f);
   font-size: 14px;
 }
 
-/* Error state */
 .error-state {
   padding: 24px;
   background: #fff0f0;
   border: 1px solid #f0cccc;
-  border-radius: 12px;
+  border-radius: var(--radius-md, 18px);
   text-align: center;
 }
 
 .error-state p {
   margin: 0 0 16px;
-  color: #a52d2d;
+  color: var(--color-danger, #a8322a);
   font-size: 14px;
 }
 
 .retry-button {
-  padding: 10px 20px;
-  background: #183d32;
-  color: white;
+  min-height: 44px;
+  padding: 10px 22px;
+  background: var(--color-primary, #1b3a31);
+  color: #fff;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-pill, 999px);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background var(--duration, 0.28s) var(--ease, ease);
 }
 
 .retry-button:hover {
-  background: #0f2820;
+  background: var(--color-primary-deep, #122820);
 }
 
-/* Stats grid */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 24px;
+  gap: clamp(14px, 2vw, 20px);
 }
 
 .stat-card {
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding: 28px 24px;
-  background: white;
-  border: 1px solid #e9eee9;
-  border-radius: 12px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  gap: 18px;
+  padding: 24px;
+  background: var(--color-surface, #fffdf9);
+  border: 1px solid var(--color-line, #e5e5da);
+  border-radius: var(--radius-md, 18px);
+  transition: transform var(--duration, 0.28s) var(--ease, ease),
+    box-shadow var(--duration, 0.28s) var(--ease, ease),
+    border-color var(--duration, 0.28s) var(--ease, ease);
 }
 
 .stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(24, 61, 50, 0.08);
+  transform: translateY(-3px);
+  border-color: var(--color-line-strong, #d3d5c8);
+  box-shadow: var(--shadow-md, 0 18px 40px -24px rgba(31, 43, 37, 0.28));
 }
 
 .stat-icon {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  background: #f5f7f3;
-  border-radius: 12px;
-  font-size: 24px;
+  width: 52px;
+  height: 52px;
   flex-shrink: 0;
+  background: var(--color-sage, #edf1e9);
+  border-radius: 14px;
+  font-size: 22px;
+  line-height: 1;
 }
 
 .stat-card-pending .stat-icon {
-  background: #fdf3e0;
+  background: #fbf0dc;
 }
 
 .stat-card-confirmed .stat-icon {
-  background: #edf7ef;
+  background: #e5f3e8;
 }
 
 .stat-content h2 {
-  margin: 0 0 8px;
-  color: #556058;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
+  margin: 0 0 6px;
+  color: var(--color-muted, #6b766f);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .stat-content p {
   margin: 0;
-  color: #183d32;
-  font-family: Georgia, serif;
-  font-size: 32px;
+  color: var(--color-primary, #1b3a31);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 34px;
   font-weight: 500;
+  line-height: 1;
 }
 
-/* Loading spinner */
 .loading-spinner {
   display: inline-block;
-  width: 32px;
-  height: 32px;
-  border: 3px solid rgba(24, 61, 50, 0.2);
-  border-top-color: #183d32;
+  width: 30px;
+  height: 30px;
+  border: 3px solid rgba(27, 58, 49, 0.16);
+  border-top-color: var(--color-primary, #1b3a31);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -350,7 +369,6 @@ onMounted(() => {
   to { transform: rotate(360deg); }
 }
 
-/* Responsive */
 @media (max-width: 768px) {
   .dashboard {
     padding: 24px 16px;
@@ -358,12 +376,12 @@ onMounted(() => {
 
   .dashboard-header {
     flex-direction: column;
+    align-items: flex-start;
     gap: 20px;
   }
 
   .dashboard-actions {
     width: 100%;
-    flex-wrap: wrap;
   }
 
   .dashboard-actions > * {
